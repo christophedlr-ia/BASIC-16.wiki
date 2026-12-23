@@ -1,1 +1,19 @@
-Welcome to the BASIC-16 wiki!
+# BASIC-16
+
+BASIC-16 is a compiler and linker that modernizes the BASIC available on MS-DOS.
+
+* **Baseline language:** QBX (Microsoft BASIC Professional Development System 7.1 / QuickBASIC Extended).
+* **Extensions:** VB6/VB7 language structures: classes, `Try`/`Catch`/`Finally`, typed function returns (`As <type>`), user-defined types as parameters and return values.
+* **Target:** 16-bit real-mode MS-DOS executables.
+* **Interoperability:** OMF object files (`.OBJ`) and libraries (`.LIB`), compatible with C/ASM code and with existing QBX `.BI`, `.LIB` and `.QLB` files.
+* **Implementation:** C++, built with Open Watcom. The tools run natively on 16-bit DOS, and a Linux host build exists for development.
+
+> **Status:** design phase. No code has been written yet. Each page says whether its content is *planned* or *implemented*.
+
+## Pages
+
+* [[Roadmap]]: delivery phases and their status
+* [[Language Support]]: what is supported from QBX, VB6 and VB7
+* [[Architecture]]: how the compiler and linker are organized
+* [[File Formats]]: OMF `.OBJ`/`.LIB`, `.QLB`, `.BI`
+* [[Building and Testing]]: toolchain, builds, DOSBox
