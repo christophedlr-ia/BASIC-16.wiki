@@ -27,7 +27,9 @@ make test       # unit tests, Linux host build
 make dostest    # unit tests + tool tests, DOS build, inside DOSBox
 make omfcheck   # OMF objects against dmpobj, wlink and the QBX LINK, run in DOSBox
 make cgcheck    # compile tests/cg programs, link them with the QBX runtime, run them
-make check      # test + dostest + omfcheck + cgcheck
+make rt         # build the runtime library build/rt/B16RT.LIB
+make rtcheck    # the programs of tests/rt/LIST, linked with the BASIC-16 runtime
+make check      # test + dostest + omfcheck + cgcheck + rtcheck
 ```
 
 * Run a single unit test: `build/host/unittest cmdline_switches`.
@@ -67,7 +69,9 @@ Each new code generation feature comes with such a program.
 
 A program that opens a file `FOR ISAM` runs with the `PROISAMD` TSR loaded before it and removed after it (`PROISAMD /D`). The same applies in `qbxrun.sh` and `cgrun.sh`: ISAM is not linked into the program.
 
-`tests/cg/cgrun.sh [-k] FILE.BAS...` compiles, links and runs any programs the same way and prints their output. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
+`tests/cg/cgrun.sh [-k] [-r] FILE.BAS...` compiles, links and runs any programs the same way and prints their output; with `-r`, they are linked with the BASIC-16 runtime (`LINK /NOD ...,B16RT`) instead of QBX's.
+
+`make rtcheck` runs `tests/rt/rtcheck.sh`: the programs named in `tests/rt/LIST` (from `tests/cg`, with their `.in`, `.opt`, `.QBM`, `.QBP`) are linked with `build/rt/B16RT.LIB` and must print the same `NAME.out` as with BC's runtime. Add a program there once the [[Runtime]] has every entry point it needs. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
 
 ### QBX samples
 

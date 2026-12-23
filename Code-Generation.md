@@ -98,6 +98,7 @@ Calls to the runtime are far calls (`9A` with a POINTER fixup to the external), 
 | `TAB(n)`, `SPC(n)` in `PRINT` | `B$FTAB(n)` / `B$FSPC(n)`, then the empty string printed with the following separator. As the last item, `TAB`/`SPC` acts as if followed by `;`: no new line, no empty string |
 | `LPRINT` | `B$LPRT` first, then the `PRINT` calls; a statement that ends without a new line (final `;`, `,`, `TAB` or `SPC`) then calls `B$PEOS` |
 | `a$ = b$` | `B$SASS(source, destination)` |
+| `a$ = x$ + y$`, neither operand needing a temporary (a constant, a variable, a constant element of a static array, in parentheses or not) | `B$SACT(a, x, y)`, as BC does; otherwise `B$SCAT` then `B$SASS` |
 | `a$ + b$` | `B$SCAT(a, b)` → temporary |
 | `a$` compared with `b$` | `B$SCMP(a, b)` sets the flags as an unsigned compare (`JB`, `JA`…) |
 | `LEN(a$)` | first word of the descriptor for a variable; `B$FLEN(s)` otherwise |
@@ -150,9 +151,9 @@ exit:   lea   ax, [bp-n]         ; for each local string:
 after:
 ```
 
-- `B$ENRA` sets up BP and a frame of CX bytes, **cleared**; the first 12h bytes below BP are its own. Locals are at `[bp-(12h+size)]` downward, in the order of first use. The result of a `FUNCTION` is its first local. Since the frame size is known only at `END SUB`, the `mov cx` immediate is patched then.
+- `B$ENRA` sets up BP and a frame of CX bytes, **cleared**; the first 12h bytes below BP are its own (the previous frame, the caller's SI and DI, which `B$EXSA` restores, CX, and error/GOSUB state: see [[Runtime]]). Locals are at `[bp-(12h+size)]` downward, in the order of first use. The result of a `FUNCTION` is its first local. Since the frame size is known only at `END SUB`, the `mov cx` immediate is patched then.
 - **Parameters:** the last one is at `[bp+6]`. A parameter is the near address of the variable passed: it is used through `mov si,[bp+n]` then `[si]` (`[si+offset]` for a record element). A `BYVAL` parameter is the value itself (2 bytes, 4 for a long).
-- **Assigning to the function's name** inside it stores into the result local.
+- **Assigning to the function's name** inside it stores into the result local. A string result is returned through `B$SCPF`, which moves its characters to a temporary: the result local is not freed with `B$STDL`.
 - `EXIT SUB` / `EXIT FUNCTION` jump to the exit, so local strings are always freed. `STATIC` procedures have no frame locals and free nothing.
 
 ### Calls
