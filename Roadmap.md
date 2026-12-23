@@ -9,3 +9,18 @@
 | 4 | **VB6/VB7 extensions:** typed returns (`As`), UDTs as parameters and return values, `Try`/`Catch`/`Finally`, classes | Planned |
 
 Within phase 4, classes are the top priority.
+
+## Phase 1 steps
+
+| Step | Content | Status |
+|---|---|---|
+| 1.1 | Lexer: QBX tokens, keywords, type suffixes, line numbers and labels, comments and metacommands | Planned |
+| 1.2 | Parser and syntax tree (memory-conscious: per procedure) | Planned |
+| 1.3 | Semantic analysis: `DEF`*type*, suffixes, symbols, `SUB`/`FUNCTION` | Planned |
+| 1.4 | OMF writer (plus OMF reader, shared with the linker) | Planned |
+| 1.5 | 16-bit x86 code generation for a first subset (`PRINT`, assignment, integer and string expressions, `IF`, `FOR`, `GOTO`) | Planned |
+| 1.6 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]]) | Planned |
+| 1.7 | LINK16 v0: OMF reading, segments and groups, fixups, MZ `.EXE` writing | Planned |
+| 1.8 | The rest of the core QBX statements and functions | Planned |
+
+Each step is tested against the real QBX with differential tests (see [[QBX Reference]]).
