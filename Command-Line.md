@@ -1,6 +1,6 @@
 # Command Line
 
-> **Status:** argument parsing is implemented. BC16 compiles (see [[Code Generation]] for what); LINK16 does not link yet.
+> **Status:** implemented. BC16 compiles (see [[Code Generation]] for what), and LINK16 links (see [[Linker]], which also lists its switches).
 
 BC16 and LINK16 accept the same command-line syntax as Microsoft's `BC` and `LINK` (QBX / PDS 7.1).
 
@@ -38,7 +38,8 @@ Other switches are accepted and ignored for now. BC16 always generates code like
 | BC16 | object | source name with `.OBJ` |
 | LINK16 | objs | extension `.OBJ` added if none |
 | LINK16 | exe | first object name with `.EXE` |
-| LINK16 | libs | extension `.LIB` added if none |
+| LINK16 | map | none (`NUL`); with `/MAP`, the `.EXE` name with `.MAP` |
+| LINK16 | libs | extension `.LIB` added if none; also searched in the `LIB` directories |
 
 ## Exit codes
 
@@ -46,8 +47,8 @@ Other switches are accepted and ignored for now. BC16 always generates code like
 |---|---|
 | 0 | Success (or `/?`) |
 | 1 | Errors in the source (no object file is written), or no input given (usage is printed) |
-| 2 | Fatal error (file not found, cannot write the object) |
+| 2 | Fatal error (file not found, cannot write the object); for LINK16, any link error |
 
-QBX's `BC` and `LINK` prompt for missing fields interactively. BC16 and LINK16 do not do this yet.
+QBX's `BC` and `LINK` prompt for missing fields interactively, and LINK for a library it cannot find. BC16 and LINK16 do not do this yet.
 
 The parser (`src/common/cmdline.*`) uses fixed-size buffers only: 512 characters, 8 fields, 32 items per field and 32 switches.

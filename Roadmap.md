@@ -29,9 +29,9 @@ Within phase 4, classes are the top priority.
 | 1.13 | ISAM (PDS 7.1 databases): `OPEN ... FOR ISAM`, records, indexes, seeks, transactions | ✅ Done |
 | 1.13b | QBX gaps: `CALLS`, `SEG` parameters in definitions, `SIGNAL`, BC's error positions, plain-statement argument checks | ✅ Done |
 | 1.14 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points: INTEGER/LONG/STRING subset, procedures, arrays, `DATA`, `INPUT`, fatal errors ([[Runtime]]) | ✅ Done |
-| 1.15 | LINK16 v0: OMF reading, segments and groups (DOSSEG order, `_edata`/`_end`), fixups, MZ `.EXE` writing | Planned |
+| 1.15 | LINK16 v0: objects and libraries (dictionary, default libraries, weak externals), segments and groups (DOSSEG order, `_edata`/`_end`), fixups, MZ `.EXE` and map file; links with BASIC-16's and QBX's runtimes ([[Linker]]) | ✅ Done |
 | 1.16 | Runtime: the other entry points (floating point and BC's 8087 emulator interrupts, currency, error trapping, files, `PRINT USING`, graphics, sound, events, ISAM) | Planned |
 
 Each step is tested against the real QBX with differential tests (see [[QBX Reference]]).
 
-Steps 1.5 to 1.13 link with the QBX runtime; since 1.14, the programs that need only the subset of [[Runtime]] v0 also run with BASIC-16's own runtime (`make rtcheck`): it already exists, so the generated code can be checked by running it before BASIC-16 has its own runtime (1.14). The language is completed first, so that the runtime is written against a compiler that already produces every entry point it must provide.
+Since 1.15, programs are linked by LINK16 (`make rtcheck`, `make linkcheck`), and the INTEGER/LONG/STRING subset builds with BASIC-16's tools only. Steps 1.5 to 1.13 link with the QBX runtime; since 1.14, the programs that need only the subset of [[Runtime]] v0 also run with BASIC-16's own runtime (`make rtcheck`): it already exists, so the generated code can be checked by running it before BASIC-16 has its own runtime (1.14). The language is completed first, so that the runtime is written against a compiler that already produces every entry point it must provide.

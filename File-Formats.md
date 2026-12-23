@@ -21,7 +21,7 @@ Step 1.4 checks it against real tools (`make omfcheck`, see [[Building and Testi
 * read without complaint by Open Watcom `dmpobj`;
 * linked by **wlink** and by the **QBX `LINK.EXE`**, and both programs run correctly in DOSBox.
 
-`OmfReader` also reads, without error, the objects of the Open Watcom C compiler and of BC 7.1.
+`OmfReader` also reads, without error, the objects of the Open Watcom C compiler and of BC 7.1. LINK16 reads objects and libraries with it; the library format and its dictionary are described in [[Linker]].
 
 ### Record layout
 

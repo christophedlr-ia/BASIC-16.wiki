@@ -1,11 +1,11 @@
 # Architecture
 
-> **Status:** the compiler pipeline is implemented up to code generation for a first subset; the linker is planned.
+> **Status:** the compiler pipeline is implemented, with code generation for the whole QBX language; the linker (v0) is implemented, see [[Linker]].
 
 ## Tools
 
 * **Compiler:** turns BASIC source (`.BAS`, plus `.BI` includes) into OMF object files (`.OBJ`).
-* **Linker:** combines `.OBJ` files and `.LIB` libraries (BASIC-16's own runtime, QBX libraries, C/ASM libraries) into a DOS `.EXE`.
+* **Linker:** combines `.OBJ` files and `.LIB` libraries (BASIC-16's own runtime, QBX libraries, C/ASM libraries) into a DOS `.EXE`. It runs in two passes over the modules, so the program is never held in memory (see [[Linker]]).
 
 ## Pipeline (compiler)
 

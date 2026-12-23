@@ -14,11 +14,11 @@ The runtime is Open Watcom C (16-bit, medium model: far code, near data) with a 
   - `-of+` makes traceable frames (an odd saved BP marks a far frame); `rt_caller()` follows them to find the BASIC code that called the runtime;
   - the code goes in segment `B16_TEXT`, class `BC_CODE`, with the BASIC modules' code.
 - **Pragma pitfall.** The `aborts` attribute must not be added to a routine with stack parameters: Open Watcom then reads them at `[bp+2]`.
-- **Linking.** For now, programs link with the QBX `LINK` and this library instead of QBX's: `LINK /NOD prog,,,B16RT;` (`/NOD`: BC's objects name `bcl71enr` as their default library).
+- **Linking.** Programs link with [[Linker|LINK16]], or with the QBX `LINK`, and this library instead of QBX's: `LINK16 /NOD prog,,,B16RT;` (`/NOD`: BC's objects name `bcl71enr` as their default library).
 
 ## Memory layout
 
-`crt0.asm` holds a `DOSSEG` record, as QBX's start-up module does. LINK then orders the segments as DOS programs expect, and it defines `_edata` (the start of class BSS) and `_end` (the start of class STACK). DGROUP holds, in this order:
+`crt0.asm` holds a `DOSSEG` record, as QBX's start-up module does. LINK (and LINK16) then orders the segments as DOS programs expect, and it defines `_edata` (the start of class BSS) and `_end` (the start of class STACK). DGROUP holds, in this order:
 1. BC's segments: `BR_DATA`, `BR_SKYS`, `COMMON`, `BC_DATA`, `NMALLOC`, `ENMALLOC`, `BC_FT`, `BC_CN`, `BC_DS`;
 2. `BC_SAB`, the modules' `BC_SA` segments, then `BC_SAE`;
 3. the runtime's data and BSS;
@@ -97,7 +97,7 @@ As BC 7.1's runtime does: a new line, then `<message> in module <NAME> at addres
 
 ## Tests
 
-`make rtcheck` (`tests/rt/rtcheck.sh`) builds the programs of `tests/rt/LIST` with BC16, links them with this runtime, and runs them in DOSBox. Their output must equal the `tests/cg/NAME.out` recorded with the real BC and its runtime. This includes `XMODA`/`XMODB`, whose BC-compiled module is linked with this runtime too, and `STRSPACE` (compaction, string arrays). `tests/cg/cgrun.sh -r FILE.BAS` runs any program with this runtime.
+`make rtcheck` (`tests/rt/rtcheck.sh`) builds the programs of `tests/rt/LIST` with BC16, links them with this runtime (with `LINK16.EXE` under DOS), and runs them in DOSBox. Their output must equal the `tests/cg/NAME.out` recorded with the real BC and its runtime. This includes `XMODA`/`XMODB`, whose BC-compiled module is linked with this runtime too, and `STRSPACE` (compaction, string arrays). `tests/cg/cgrun.sh -r FILE.BAS` runs any program with this runtime.
 
 ## Entry points of v0
 

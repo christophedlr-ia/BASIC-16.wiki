@@ -25,11 +25,12 @@ Code is compiled with `-w4 -we`: every warning is an error, on both targets.
 ```sh
 make test       # unit tests, Linux host build
 make dostest    # unit tests + tool tests, DOS build, inside DOSBox
-make omfcheck   # OMF objects against dmpobj, wlink and the QBX LINK, run in DOSBox
+make omfcheck   # OMF objects against dmpobj, wlink, LINK16 and the QBX LINK, run in DOSBox
 make cgcheck    # compile tests/cg programs, link them with the QBX runtime, run them
 make rt         # build the runtime library build/rt/B16RT.LIB
-make rtcheck    # the programs of tests/rt/LIST, linked with the BASIC-16 runtime
-make check      # test + dostest + omfcheck + cgcheck + rtcheck
+make rtcheck    # the programs of tests/rt/LIST, linked by LINK16 with the BASIC-16 runtime
+make linkcheck  # cgcheck, linked by LINK16 (QBX runtime) instead of the QBX LINK
+make check      # test + dostest + omfcheck + cgcheck + rtcheck + linkcheck
 ```
 
 * Run a single unit test: `build/host/unittest cmdline_switches`.
@@ -41,7 +42,7 @@ make check      # test + dostest + omfcheck + cgcheck + rtcheck
 `make omfcheck` runs `tests/omf/omfcheck.sh`:
 1. `build/host/omftool gen` writes a two-module DOS program with `OmfWriter`.
 2. Open Watcom `dmpobj` must read both modules.
-3. The program is linked with `wlink` and, when `ref/QBX` is present, with the QBX `LINK.EXE`. Both executables must print `Hello from BASIC-16 OMF!` in DOSBox.
+3. The program is linked with `wlink`, with LINK16 and, when `ref/QBX` is present, with the QBX `LINK.EXE`. Every executable must print `Hello from BASIC-16 OMF!` in DOSBox.
 4. `omftool dump`, which uses `OmfReader`, must read an Open Watcom C object and a BC 7.1 object.
 
 `omftool dump FILE` is also handy on its own: it lists the records as BASIC-16's reader sees them.
@@ -69,9 +70,11 @@ Each new code generation feature comes with such a program.
 
 A program that opens a file `FOR ISAM` runs with the `PROISAMD` TSR loaded before it and removed after it (`PROISAMD /D`). The same applies in `qbxrun.sh` and `cgrun.sh`: ISAM is not linked into the program.
 
-`tests/cg/cgrun.sh [-k] [-r] FILE.BAS...` compiles, links and runs any programs the same way and prints their output; with `-r`, they are linked with the BASIC-16 runtime (`LINK /NOD ...,B16RT`) instead of QBX's.
+`tests/cg/cgrun.sh [-k] [-r] [-l] FILE.BAS...` compiles, links and runs any programs the same way and prints their output; with `-r`, they are linked with the BASIC-16 runtime (`LINK /NOD ...,B16RT`) instead of QBX's, and with `-l` by LINK16 (`build/dos/LINK16.EXE`) instead of the QBX LINK.
 
-`make rtcheck` runs `tests/rt/rtcheck.sh`: the programs named in `tests/rt/LIST` (from `tests/cg`, with their `.in`, `.opt`, `.QBM`, `.QBP`) are linked with `build/rt/B16RT.LIB` and must print the same `NAME.out` as with BC's runtime. Add a program there once the [[Runtime]] has every entry point it needs. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
+`B16_LINK16=1 tests/cg/cgcheck.sh` (`make linkcheck`) runs the code generation checks with `LINK16.EXE` as the linker, under DOS. The host `link16` must then write byte-identical executables, as `BC16.EXE` must write the same objects as `bc16`.
+
+`make rtcheck` runs `tests/rt/rtcheck.sh` with `B16_LINK16=1`: the programs named in `tests/rt/LIST` (from `tests/cg`, with their `.in`, `.opt`, `.QBM`, `.QBP`) are linked by `LINK16.EXE` with `build/rt/B16RT.LIB` and must print the same `NAME.out` as with BC's runtime. Add a program there once the [[Runtime]] has every entry point it needs. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
 
 ### QBX samples
 
