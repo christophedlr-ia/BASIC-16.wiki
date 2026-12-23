@@ -32,6 +32,10 @@ make check      # both
 * Run a single DOS case: `tests/dos/run.sh build/dos bchelp`.
 * Keep the DOSBox work directory for inspection: `B16_KEEP=1 tests/dos/run.sh build/dos`.
 
+### QBX samples
+
+`make samples` runs BC16 on every sample source of the QBX installation (`ref/QBX/SRC`, see [[QBX Reference]]). They are valid BC code, so BC16 must report **no unexpected error**. Only statements not supported yet are tolerated, and they are counted.
+
 ### Unit tests
 
 `tests/unit/test.h` is a tiny framework without heap or STL, so the same tests also run as `UNITTEST.EXE` under DOS. That is how 16-bit behaviour gets checked (`int` is 16 bits there). Tests register themselves:
@@ -51,6 +55,7 @@ Each case in `tests/dos/cases/` has the following files (8.3 names):
 | `NAME.cmd` | One DOS command line, run from `C:` where the built `.EXE` files are copied |
 | `NAME.out` | Expected standard output (line endings are normalized) |
 | `NAME.rc` | Optional expected exit code, `0`–`9` (`9` means 9 or more) |
+| `*.bas`, `*.bi` | Input files, copied (upper-cased) next to the `.EXE` files |
 
 `tests/dos/run.sh` generates `RUN.BAT`, runs DOSBox without a window (`SDL_VIDEODRIVER=dummy`) with `tests/dos/dosbox.conf`, and compares the results.
 
