@@ -19,7 +19,7 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | `INPUT`, `LINE INPUT` (keyboard), `DATA`/`READ`/`RESTORE` | ✅ | |
 | `COMMON [SHARED] [/block/]` | ✅ | Shared with modules compiled by BC |
 | Files (`OPEN`, `INPUT #`, `PRINT #`, …) | 🚧 | Parsed and checked, no code yet |
-| Error handling (`ON ERROR`, `RESUME`, `ERR`, `ERL`) | ⏳ | |
+| Error handling (`ON [LOCAL] ERROR GOTO`, `ON ERROR RESUME NEXT`, `RESUME [0 \| NEXT \| label]`, `ERROR`, `ERR`, `ERL`, `ERDEV`, `ERDEV$`) | ✅ | Switches `/E` and `/X` as in BC ([[Command Line]], [[Code Generation]]) |
 | String functions `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `CHR$`, `ASC`, `STR$`, `HEX$`, `OCT$`, `INSTR`, `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`, `SPACE$`, `STRING$`, `INKEY$` | ✅ | |
 | Numeric functions `ABS`, `SGN`, `CINT`, `CLNG` | ✅ | On INTEGER and LONG |
 | Other built-in functions | ⏳ | |

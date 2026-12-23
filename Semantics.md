@@ -105,7 +105,17 @@ The math functions follow the `/` rule: `SQR(2)` is a SINGLE, while `SQR(2&)` an
 * **One namespace for the module.** The same line number in the module and in a SUB gives `Duplicate label`. Line numbers are compared by value: `GOTO 010` goes to line `10`.
 * **Jumps stay in their procedure.** `GOTO` and `GOSUB` must not leave their procedure (a DEF FN block counts as one), otherwise `Subprogram error`. If the label comes later in the file, BC reports `Subprogram error` at the label, then `Label not defined` at the end.
 * **RESTORE** may name a module-level label from inside a procedure, since `DATA` lives at module level.
+* **ON ERROR GOTO** names a label of the module level, even inside a procedure. **ON LOCAL ERROR GOTO** and **RESUME label** name a label of their own procedure. Otherwise: `Subprogram error`.
 * **Undefined labels** are reported at the end of the file. BC prints `Label not defined: 20` without a position. BC16 prints the position of the reference.
+
+## Error handling
+
+As BC 7.1 does:
+
+* `ON ERROR GOTO label` needs `/E` or `/X`, otherwise `ON ERROR without /E on command line`.
+* `RESUME`, `RESUME 0`, `RESUME NEXT` and `ON ERROR RESUME NEXT` need `/X`, otherwise `RESUME without /X on command line`. `RESUME label` is accepted without either switch.
+* `ON LOCAL ERROR` outside a procedure gives `Illegal outside of SUB or FUNCTION`. A `DEF FN` accepts it.
+* `ERROR n` takes a number (`ERROR "a"` gives `Type mismatch`), which is rounded to an INTEGER. `ERR` and `ERDEV` are INTEGERs, `ERL` is a LONG, `ERDEV$` a string.
 
 ## Known differences from BC
 

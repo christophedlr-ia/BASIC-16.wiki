@@ -57,6 +57,7 @@ Optional companions of `NAME.BAS`:
 | File | Use |
 |---|---|
 | `NAME.in` | standard input of the program (for `INPUT`; `qbxrun.sh` and `cgrun.sh` use it too) |
+| `NAME.opt` | BC16 switches, written with `-` (`-X`), since the host build reads `/X` as a path; record `NAME.out` with the same switches given to `qbxrun.sh` with `/` (`qbxrun.sh NAME.BAS /X`). `cgrun.sh` uses it too |
 | `NAME.QBM` | a module compiled by the real BC and linked **after** `NAME` |
 | `NAME.QBP` | a main module compiled by the real BC and linked **before** `NAME` |
 

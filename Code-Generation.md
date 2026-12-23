@@ -253,6 +253,27 @@ As observed in BC 7.1 /O output, with the default emulator library (`BCL71ENR.LI
 - **Calls are made before the expression that uses them.** BC calls every FUNCTION and DEF FN of an expression first, and keeps their results in hidden variables. The FPU stack is therefore empty during a call, and BASIC-16 does the same.
 - **`FOR` with a SINGLE, DOUBLE or CURRENCY variable** follows the integer layout. The start value stays in ST0 (or on the CPU stack) until the test, which stores it. A non-constant step is tested against 0 at run time.
 
+## Error handling
+
+As observed in BC 7.1 output with `/E` and `/X`:
+
+| Statement | Code |
+|---|---|
+| `ON ERROR GOTO label` | `mov ax, label; push cs; push ax; call B$OEGA` (a far address) |
+| `ON LOCAL ERROR GOTO label` | `mov ax, label; push ax; call B$OEGP` (a near address: the handler of the procedure) |
+| `... GOTO 0`, `... RESUME NEXT` | the same calls with `FFFFh` (no handler) or `FFFEh` (resume at the next statement) |
+| `RESUME`, `RESUME 0` / `RESUME NEXT` / `RESUME label` | `B$RES0` / `B$RESN` / `mov ax, label; B$RESA` |
+| `ERROR n` | `B$SERR(n)` |
+| `ERR`, `ERL`, `ERDEV`, `ERDEV$` | `B$FERR` (AX), `B$FERL` (DX:AX), `B$ERDV` (AX), `B$ERDS` (string in AX) |
+
+With either switch, the code changes in three places, so that the runtime can unwind after an error:
+
+- `GOSUB label` is `mov ax, label; call B$GOSA` (the runtime keeps the return addresses), `RETURN` is `B$RETA`, and `RETURN label` is `call B$RELA; jmp label`;
+- `EXIT SUB`, `EXIT FUNCTION` and `EXIT DEF` call `B$EXTS` before their jump;
+- the module header gets flags in the word at 2Eh (`1084h`, plus `40h` for `/E` and `20h` for `/X`), and the word at 0Ah gives the offset of the **statement table**.
+
+The statement table follows the code of the module (after `B$CENP`). It is a list of word pairs: a code offset and a line number, ended by a 0 word. With `/E`, it only lists the line numbers of the program (where each one starts), which `ERL` needs. With `/X`, every statement has an entry, with the last line number seen before it in the source (also across procedures), so that the runtime finds the statement of an error (`RESUME`) and the next one (`RESUME NEXT`). In a single-line `IF ... ELSE`, the jump over the `ELSE` part is a statement of its own, so that `RESUME NEXT` after an error in the `THEN` part does not run the `ELSE` part. BC lists the line numbers in the order of their first use (a `GOTO 20` before line 20 makes its entry there); BASIC-16 writes the entries in code order, one per offset. BC also adds a `nop` at the top of some loops in `/X` mode. Neither difference changes what the runtime finds.
+
 ## Not supported yet
 
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
@@ -263,7 +284,7 @@ The generator reports these as *Not supported yet by the BASIC-16 code generator
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
 - files (`OPEN`, `INPUT #`, `PRINT #`…);
 - fixed-length strings;
-- every statement not listed above (graphics, sound, events, `ON ERROR`…).
+- every statement not listed above (graphics, sound, events…).
 
 See the [[Roadmap]] for when they come.
 

@@ -22,10 +22,14 @@ Within phase 4, classes are the top priority.
 | 1.6 | Code generation: `SUB`/`FUNCTION` (parameters, locals, recursion, `DECLARE` of externals, `CALL`), `DEF FN` | ✅ Done |
 | 1.7 | Code generation: arrays (static and dynamic, `REDIM`, `ERASE`), `INPUT`, `DATA`/`READ`/`RESTORE`, `COMMON` | ✅ Done |
 | 1.8 | Code generation: SINGLE, DOUBLE and CURRENCY (BC's floating-point conventions), math functions | ✅ Done |
-| 1.9 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]], [[Code Generation]]) | Planned |
-| 1.10 | LINK16 v0: OMF reading, segments and groups, fixups, MZ `.EXE` writing | Planned |
-| 1.11 | The rest of the QBX statements: `ON ERROR`/`RESUME`, `OPEN`, graphics, events, ISAM, `MID$` statement… (see [[Syntax]]) | Planned |
+| 1.9 | Error handling: `ON [LOCAL] ERROR`, `RESUME`, `ERROR`, `ERR`, `ERL`, `ERDEV`, switches `/E` and `/X` | ✅ Done |
+| 1.10 | Files: `OPEN`, `CLOSE`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `GET`/`PUT`, `SEEK`, `EOF`, `LOF`, `LOC`, `FREEFILE`, `KILL`, `NAME`, directories | Planned |
+| 1.11 | Fixed-length strings, `FIELD`/`LSET`/`RSET`, `MID$` statement, `MKI$`/`CVI` and the other conversions, `PRINT USING`, the remaining functions | Planned |
+| 1.12 | Graphics, sound and events: `SCREEN`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `VIEW`, `WINDOW`, `PALETTE`, `PLAY`, `SOUND`, `ON KEY`/`TIMER`/… | Planned |
+| 1.13 | ISAM (PDS 7.1 databases) | Planned |
+| 1.14 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]], [[Code Generation]]) | Planned |
+| 1.15 | LINK16 v0: OMF reading, segments and groups, fixups, MZ `.EXE` writing | Planned |
 
 Each step is tested against the real QBX with differential tests (see [[QBX Reference]]).
 
-Steps 1.5 to 1.8 link with the QBX runtime: it already exists, so the generated code can be checked by running it before BASIC-16 has its own runtime (1.9).
+Steps 1.5 to 1.13 link with the QBX runtime: it already exists, so the generated code can be checked by running it before BASIC-16 has its own runtime (1.14). The language is completed first, so that the runtime is written against a compiler that already produces every entry point it must provide.
