@@ -11,7 +11,8 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on INTEGER and LONG variables |
 | `PRINT`, `LPRINT` (with `;`, `,`, `TAB`, `SPC`) | ✅ | No `USING`, no files yet |
 | `END`, `STOP`, `SYSTEM`, `CLS`, `LOCATE`, `COLOR`, `BEEP`, `SWAP` | ✅ | |
-| `SUB` / `FUNCTION`, `DECLARE`, `BYVAL`, `SEG` | 🚧 | Parsed and checked (arguments, scopes), no code yet |
+| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: array parameters, `SEG` parameters in procedures of the module |
+| `DEF FN` (single-line and block, `EXIT DEF`) | ✅ | |
 | `TYPE ... END TYPE` (user-defined types) | 🚧 | Parsed and checked (sizes, elements); code for INTEGER/LONG elements of record variables |
 | Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `REDIM`, `ERASE`) | 🚧 | Parsed and checked, no code yet |
 | `INPUT`, `DATA`/`READ`, files | 🚧 | Parsed and checked, no code yet |

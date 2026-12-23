@@ -19,7 +19,7 @@ Within phase 4, classes are the top priority.
 | 1.3 | Semantic analysis: types, `DEF`*type*, symbols and scopes, `SUB`/`FUNCTION`/`DEF FN`, records, labels, constant folding ([[Semantics]]) | ✅ Done |
 | 1.4 | OMF writer and reader, shared with the linker, checked with wlink and the QBX LINK ([[File Formats]]) | ✅ Done |
 | 1.5 | 16-bit x86 code generation, first subset: INTEGER/LONG/STRING expressions and variables, records, `PRINT`, `IF`, `FOR`, `DO`, `WHILE`, `SELECT CASE`, `GOTO`/`GOSUB`/`ON`…`GOTO`, string functions. Objects laid out like BC's, linked and run with the QBX LINK and runtime ([[Code Generation]]) | ✅ Done |
-| 1.6 | Code generation: `SUB`/`FUNCTION` (parameters, locals, recursion, `DECLARE` of externals, `CALL`), `DEF FN` | Planned |
+| 1.6 | Code generation: `SUB`/`FUNCTION` (parameters, locals, recursion, `DECLARE` of externals, `CALL`), `DEF FN` | ✅ Done |
 | 1.7 | Code generation: arrays (static and dynamic, `REDIM`, `ERASE`), `INPUT`, `DATA`/`READ`/`RESTORE`, `COMMON` | Planned |
 | 1.8 | Code generation: SINGLE, DOUBLE and CURRENCY (BC's floating-point conventions), math functions | Planned |
 | 1.9 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]], [[Code Generation]]) | Planned |

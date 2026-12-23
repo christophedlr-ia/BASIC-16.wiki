@@ -73,7 +73,8 @@ The code of the module level follows at 30h. It has no prologue: the runtime set
 - **A record element** `V.A.X` is addressed as the variable's offset plus the element's offset.
 - **A string** is a 4-byte descriptor: its length, then the near offset of its characters (in DGROUP). A zero descriptor is the empty string.
 - **A string constant** in BC_CN is its descriptor followed by its characters, padded to an even size. The descriptor's offset word gets a fixup.
-- **Hidden variables** go to BC_DATA as well: the limit and step of a `FOR` loop unless they are constant, and the value of a `SELECT CASE`.
+- **Hidden variables** go to BC_DATA as well: the limit and step of a `FOR` loop unless they are constant, the value of a `SELECT CASE`, and arguments that must be copied (see [Procedures](#procedures)). Inside a (non-`STATIC`) `SUB` or `FUNCTION` they go to its frame instead, so recursion works.
+- **Locals of a procedure** are in its stack frame (below), unless the procedure is `STATIC` or the variable was declared with `STATIC`: those are in BC_DATA, like module-level variables.
 
 ## Calling convention
 
@@ -118,6 +119,56 @@ Calls to the runtime are far calls (`9A` with a POINTER fixup to the external), 
 | `SWAP a$, b$` | `B$SWSD`, with DI = a, SI = b |
 | `ON n GOTO`, `ON n GOSUB` | `B$OGTA`, `B$OGSA` with BX = n, followed in the code by a table: the number of labels (a byte), then their offsets (words). When n is out of range, execution goes on after the table |
 
+## Procedures
+
+As observed in BC 7.1 /O output.
+
+### SUB and FUNCTION
+
+Each procedure is a public far routine, named in upper case (`FUNCTION Fact&` is `FACT`). The module-level code jumps over its body:
+
+```
+        jmp   after
+NAME:   mov   cx, frame          ; bytes of locals
+        call  far B$ENRA         ; B$ENSA for a STATIC procedure
+        ...body...
+exit:   lea   ax, [bp-n]         ; for each local string:
+        push  ax
+        call  far B$STDL         ;   free it
+        mov   ax, [result]       ; FUNCTION: the result (DX:AX for a long;
+                                 ;   a string: push its address, B$SCPF)
+        call  far B$EXSA         ; keeps AX and DX
+        retf  params             ; bytes of parameters
+after:
+```
+
+- `B$ENRA` sets up BP and a frame of CX bytes, **cleared**; the first 12h bytes below BP are its own. Locals are at `[bp-(12h+size)]` downward, in the order of first use. The result of a `FUNCTION` is its first local. Since the frame size is known only at `END SUB`, the `mov cx` immediate is patched then.
+- **Parameters:** the last one is at `[bp+6]`. A parameter is the near address of the variable passed: it is used through `mov si,[bp+n]` then `[si]` (`[si+offset]` for a record element). A `BYVAL` parameter is the value itself (2 bytes, 4 for a long).
+- **Assigning to the function's name** inside it stores into the result local.
+- `EXIT SUB` / `EXIT FUNCTION` jump to the exit, so local strings are always freed. `STATIC` procedures have no frame locals and free nothing.
+
+### Calls
+
+Arguments are pushed left to right, then `call far NAME` (an EXTDEF, even for a procedure of the same module: LINK resolves it to the PUBDEF):
+
+| Argument | Pushed |
+|---|---|
+| a variable of the parameter's type (or a record variable) | its address: `mov ax, offset v`, `lea ax,[bp-n]` for a local, or the parameter's own pointer `[bp+n]` |
+| `BYVAL` parameter | the value (a long: high word first) |
+| `SEG` parameter | DS, then the address |
+| anything else: an expression, a constant, a variable of another type, a variable in parentheses `(v)` | the address of a hidden variable the value is copied into. A string copy (`B$SASS`) is freed with `B$STDL` after the call, AX/DX being saved around it |
+
+- An undeclared `CALL` (no `DECLARE`, no procedure defined before) passes every argument by address with its own type.
+- `DECLARE ... CDECL`: the name is `_name` in lower case, arguments are pushed **right to left** and the caller removes them (`add sp, n`).
+- `DECLARE ... ALIAS "name"`: that exact external name.
+- A `FUNCTION` returns in AX (integer, string temporary) or DX:AX (long).
+
+### DEF FN
+
+A `DEF FN` is a **near** routine that returns far, entered with `call far B$ENFA` and left with `call far B$EXFA` (which returns to the caller). Its parameters and its result are static hidden variables in BC_DATA: the caller assigns the arguments to the parameters (`B$SASS` for a string), then `push cs` / `call near FNx`. The result is in AX / DX:AX, or a string temporary (`B$SCPF` of the result variable). `STATIC` names inside a `DEF FN` are local to it, in BC_DATA.
+
+BC 7.1 itself fails with *Internal error near 851C* on `DEF FNSq (Q) = Q * Q` under `DEFINT` (an integer `DEF FN` multiplying its parameter by itself); BC16 accepts it.
+
 ### Code patterns
 
 - **Integer arithmetic** is inline: `ADD`/`SUB`/`AND`/`OR`/`XOR`, `IMUL`, `CWD` + `IDIV` for `\` and `MOD`, `NEG`, `NOT`. No overflow checks, as BC without `/D`.
@@ -142,7 +193,7 @@ The generator reports these as *Not supported yet by the BASIC-16 code generator
 
 - SINGLE, DOUBLE and CURRENCY arithmetic and variables. Constants of these types can be printed and assigned to integers.
 - arrays;
-- `SUB`/`FUNCTION` procedures and `DEF FN`;
+- array parameters, `SEG` parameters of procedures defined in the module, `BYVAL` of SINGLE/DOUBLE/CURRENCY;
 - `INPUT`, files;
 - `DATA`/`READ`/`RESTORE`;
 - `COMMON`;
