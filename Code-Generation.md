@@ -58,7 +58,8 @@ The first 30h bytes of the code segment. Offsets are DGROUP offsets, written wit
 | 10h | offset of BC_FT |
 | 12h–17h | 0 |
 | 18h | offset of COMMON |
-| 1Ah–1Fh | 0 |
+| 1Ah | size of blank COMMON |
+| 1Ch–1Fh | 0 |
 | 20h | offset of BC_CN |
 | 22h | size of the temporaries of the module level (in its BP frame) |
 | 24h–2Bh | 0 |
@@ -73,7 +74,7 @@ The code of the module level follows at 30h. It has no prologue: the runtime set
 - **A record element** `V.A.X` is addressed as the variable's offset plus the element's offset.
 - **A string** is a 4-byte descriptor: its length, then the near offset of its characters (in DGROUP). A zero descriptor is the empty string.
 - **A string constant** in BC_CN is its descriptor followed by its characters, padded to an even size. The descriptor's offset word gets a fixup.
-- **Hidden variables** go to BC_DATA as well: the limit and step of a `FOR` loop unless they are constant, the value of a `SELECT CASE`, and arguments that must be copied (see [Procedures](#procedures)). Inside a (non-`STATIC`) `SUB` or `FUNCTION` they go to its frame instead, so recursion works.
+- **Hidden variables** go to BC_DATA as well (BC keeps some in a frame of the module level, see header offset 22h; BC16 does not need it): the limit and step of a `FOR` loop unless they are constant, the value of a `SELECT CASE`, and arguments that must be copied (see [Procedures](#procedures)). Inside a (non-`STATIC`) `SUB` or `FUNCTION` they go to its frame instead, so recursion works.
 - **Locals of a procedure** are in its stack frame (below), unless the procedure is `STATIC` or the variable was declared with `STATIC`: those are in BC_DATA, like module-level variables.
 
 ## Calling convention
@@ -118,6 +119,13 @@ Calls to the runtime are far calls (`9A` with a POINTER fixup to the external), 
 | `LOCATE`, `COLOR` | `B$LOCT`, `B$COLR`. For each argument: one word 0 if it is omitted, else 1 then its value. The number of words pushed comes last |
 | `SWAP a$, b$` | `B$SWSD`, with DI = a, SI = b |
 | `ON n GOTO`, `ON n GOSUB` | `B$OGTA`, `B$OGSA` with BX = n, followed in the code by a table: the number of labels (a byte), then their offsets (words). When n is out of range, execution goes on after the table |
+| `DIM`, `REDIM`, `REDIM PRESERVE` of a dynamic array | `B$DDIM`, `B$RDIM`, `B$RDMP` (see [Arrays](#arrays)) |
+| `ERASE a` | `B$ERAS(descriptor)` |
+| `LBOUND`, `UBOUND` | `B$LBND(descriptor, dimension)`, `B$UBND(...)`; constants for a static array |
+| `READ v` | `B$RDI2`, `B$RDI4`, `B$RDR4`, `B$RDR8`, `B$RDCY` (far address of v), `B$RDSD(far address, 0)` for a string |
+| `RESTORE`, `RESTORE label` | `B$RSTA`, `B$RSTB(code offset of the label)` |
+| `INPUT` | `B$INPP(prompt, far address of a table)`, then `B$RDxx` for each variable, then `B$PEOS` (see [DATA, READ and INPUT](#data-read-and-input)) |
+| `LINE INPUT` | `B$LNIN(prompt, far address of v$, 0, flags)`: flags 1, + 2 for `LINE INPUT ;` |
 
 ## Procedures
 
@@ -187,16 +195,55 @@ BC 7.1 itself fails with *Internal error near 851C* on `DEF FNSq (Q) = Q * Q` un
 - **`GOSUB`** is a near `CALL` and `RETURN` a near `RET`.
 - **`RETURN label`** drops the return address (`POP AX`) and jumps.
 
+## Arrays
+
+As observed in BC 7.1 /O output. Elements are in **column-major** order (the first subscript varies fastest), with no bounds check (BC without `/D`).
+
+- **A static array** (constant bounds, `$STATIC`, module level or `STATIC` procedure, or used without `DIM`: bounds `OPTION BASE` to 10) is in BC_DATA, or in COMMON. Its elements are addressed inline: `[A + offset]` for constant subscripts, else `[bx + A - lower bounds * size]` with BX = linear index × size. It gets a **descriptor in BC_CN** only when the runtime needs one (`ERASE`, passed as `A()`); the code then also stores DS into its segment word (`mov bx, offset desc; mov [bx+2], ds`).
+- **A dynamic array** (`$DYNAMIC`, variable bounds, `REDIM`, local to a non-`STATIC` procedure, declared in `COMMON` before its `DIM`) has a descriptor in BC_DATA (in the frame for a local, in COMMON for a COMMON array) that the runtime fills: `B$DDIM` at `DIM`, `B$RDIM` at `REDIM`, `B$RDMP` at `REDIM PRESERVE`. Arguments: for each dimension its lower then its upper bound, the element size, then a word with the number of dimensions in the low byte and `01h` (far, numeric and records) or `80h` (string) in the high byte, then the address of the descriptor.
+- **Numeric dynamic arrays are far**: BX = linear index × size, then `mov si, offset desc; add bx, [si+0Ah]; mov es, [si+2]` and the element is `es:[bx]`. String arrays are near (DGROUP): no ES.
+- A multi-dimension index is computed as `s1 + n1 × (s2 + n2 × ...)`, with the counts read from the descriptor for a dynamic array.
+- Local dynamic arrays are freed with `B$ERAS` when the procedure exits.
+- An **array parameter** is the address of the caller's descriptor; `A()` passes it. Its elements are accessed as for a far dynamic array. An array parameter may be dimensioned again by `DIM` or `REDIM`.
+- **An element passed by reference**: a static array element is passed by its address. An element of a dynamic array (which may move during the call) is copied to a hidden variable whose address is passed, and copied back after the call (BC saves the element's offset and reads the descriptor again).
+
+### Array descriptor
+
+The QBX layout, used by the runtime and by code compiled by BC:
+
+| Offset | Contents |
+|---|---|
+| 00h | far pointer to the data (offset, segment) |
+| 04h, 06h | 0 (in a static descriptor) |
+| 08h | byte: number of dimensions |
+| 09h | byte: flags: `01h` far, `40h` static, `80h` string array |
+| 0Ah | offset of element (0, 0, …): data offset − (lower bounds as a linear index) × element size, modulo 64 KB |
+| 0Ch | element size |
+| 0Eh | for each dimension, **from the last one to the first**: element count (word), lower bound (word) |
+
+Its size is 14 + 4 × dimensions bytes. In COMMON, an array whose dimensions are not known yet (`COMMON A()`) gets a 46-byte descriptor (8 dimensions).
+
+## DATA, READ and INPUT
+
+- **`DATA`**: each statement emits a `NOP` in the code. BC_DS gets, for each one, the code offset of that `NOP` (a word), the text of the statement after `DATA` as written in the source, and a 0 byte. The list ends with `FF FF 01`; the module header points to BC_DS + 2. `RESTORE label` passes the code offset of the label: reading goes on from the first `DATA` at or after it.
+- **`READ` / `INPUT` targets** are passed as far addresses: `push ds; push bx` (`push es; push bx` for an element of a far array).
+- **`INPUT [;] ["prompt" {;|,}] vars`**: `B$INPP` receives the prompt (the empty string if none) and the far address of a table that follows in the code, after a short jump. BC computes its address with `call $+3; pop ax; add ax, 0Dh; push cs; push ax`. The table is: number of variables + 1 (byte), 0, flags (`1`: comma after the prompt, no `? `; `2`: `INPUT ;`, no new line), then one type code per variable: INTEGER `02h`, LONG `14h`, STRING `03h`, SINGLE `04h`, DOUBLE `08h`, CURRENCY `18h`. `B$INPP` reads and checks the whole line (and asks again on a bad one); each variable is then assigned with the `B$RDxx` routines of `READ`, and `B$PEOS` ends the statement.
+
+## COMMON
+
+- **Blank COMMON** is the COMMON segment (class BLANK, combine COMMON). Its size is also stored at offset 1Ah of the module header.
+- **`COMMON /name/`** is a segment named *NAME* (upper case), class BC_VARS, word-aligned, combine COMMON, added to DGROUP by a second GRPDEF record. BC writes its LNAMES, SEGDEF and GRPDEF records in the middle of the module, when it meets the statement.
+- Variables follow each other in declaration order, word-aligned; a string takes its 4-byte descriptor. A static array already dimensioned has its data placed there; any other array is dynamic and its descriptor is placed there (see above).
+- `tests/cg/XMODA.BAS` and `XMODB.BAS` link BC16 and BC modules that share COMMON and pass arrays to each other.
+
 ## Not supported yet
 
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
 
 - SINGLE, DOUBLE and CURRENCY arithmetic and variables. Constants of these types can be printed and assigned to integers.
-- arrays;
-- array parameters, `SEG` parameters of procedures defined in the module, `BYVAL` of SINGLE/DOUBLE/CURRENCY;
-- `INPUT`, files;
-- `DATA`/`READ`/`RESTORE`;
-- `COMMON`;
+- `SEG` parameters of procedures defined in the module, `BYVAL` of SINGLE/DOUBLE/CURRENCY;
+- arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
+- files (`OPEN`, `INPUT #`, `PRINT #`…);
 - fixed-length strings;
 - every statement not listed above (graphics, sound, events, `ON ERROR`…).
 

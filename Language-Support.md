@@ -14,8 +14,10 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: array parameters, `SEG` parameters in procedures of the module |
 | `DEF FN` (single-line and block, `EXIT DEF`) | ✅ | |
 | `TYPE ... END TYPE` (user-defined types) | 🚧 | Parsed and checked (sizes, elements); code for INTEGER/LONG elements of record variables |
-| Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `REDIM`, `ERASE`) | 🚧 | Parsed and checked, no code yet |
-| `INPUT`, `DATA`/`READ`, files | 🚧 | Parsed and checked, no code yet |
+| Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `OPTION BASE`, `REDIM [PRESERVE]`, `ERASE`, `LBOUND`/`UBOUND`, array parameters) | ✅ | QBX descriptor layout ([[Code Generation]]); up to 8 dimensions, no huge arrays |
+| `INPUT`, `LINE INPUT` (keyboard), `DATA`/`READ`/`RESTORE` | ✅ | |
+| `COMMON [SHARED] [/block/]` | ✅ | Shared with modules compiled by BC |
+| Files (`OPEN`, `INPUT #`, `PRINT #`, …) | 🚧 | Parsed and checked, no code yet |
 | Error handling (`ON ERROR`, `RESUME`, `ERR`, `ERL`) | ⏳ | |
 | String functions `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `CHR$`, `ASC`, `STR$`, `HEX$`, `OCT$`, `INSTR`, `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`, `SPACE$`, `STRING$`, `INKEY$` | ✅ | |
 | Numeric functions `ABS`, `SGN`, `CINT`, `CLNG` | ✅ | On INTEGER and LONG |

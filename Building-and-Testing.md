@@ -52,6 +52,16 @@ make check      # test + dostest + omfcheck + cgcheck
 3. Its output must be `tests/cg/NAME.out`, recorded once from the real BC 7.1 with `tests/qbx/qbxrun.sh NAME.BAS > NAME.out`.
 4. `BC16.EXE`, the DOS build run in DOSBox, must write an object identical byte for byte to the host build's.
 
+Optional companions of `NAME.BAS`:
+
+| File | Use |
+|---|---|
+| `NAME.in` | standard input of the program (for `INPUT`; `qbxrun.sh` and `cgrun.sh` use it too) |
+| `NAME.QBM` | a module compiled by the real BC and linked **after** `NAME` |
+| `NAME.QBP` | a main module compiled by the real BC and linked **before** `NAME` |
+
+With a `.QBM` or `.QBP`, `NAME.out` comes from the same program built with BC alone. They check that BC16 and BC objects work together: calls, COMMON, arrays (`XMODA`, `XMODB`).
+
 Each new code generation feature comes with such a program.
 
 `tests/cg/cgrun.sh [-k] FILE.BAS...` compiles, links and runs any programs the same way and prints their output. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
