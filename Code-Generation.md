@@ -282,6 +282,55 @@ As observed in BC 7.1 output. A file number is an integer argument (`#` changes 
 | `INPUT$(c [, [#]n])` | `B$FINP(c, n)`, n = 7FFFh for the keyboard |
 | `DIR$ [(s$)]`, `CURDIR$ [(d$)]`, `IOCTL$(n)` | `B$FDR0` / `B$FDR1(s$)`, `B$FCD0` / `B$FCD1(d$)`, `B$FICT(n)` |
 
+## Fixed-length strings
+
+A `STRING * n` variable is its n bytes (an even number of bytes for a variable, as BC places it; packed in arrays and records), zero-filled at the start. As observed in BC 7.1 output:
+
+| Use | Code |
+|---|---|
+| as a value (`PRINT`, operands, functions) | `B$LDFS(far address, n)` returns a temporary string |
+| `f = x`, `v$ = f` | `B$ASSN(far source, length, far target, length)`; a variable-length string is given as DS:its descriptor and length 0 |
+| a whole record `r = q`, `LSET r = q` | `B$ASSN(far q, size, far r, size)` |
+| argument (any parameter type, `AS ANY`, undeclared `CALL`) | copied to a temporary string with `B$ASSN`, its address is passed; after the call it is copied back with `B$ASSN` and freed with `B$STDL`. The address of an element is kept for the copy back (relative to the data of a dynamic array) |
+| `INPUT`, `READ`, `INPUT #` | `B$RDSD(far address, n)`; type code 3 in the `INPUT` table |
+| `LINE INPUT` | `B$LNIN(prompt, far address, n, flags)` |
+| `GET`/`PUT` | the length is n |
+| `SWAP` | `B$SWPN(far a, length a, far b, length b)` (0 for a variable-length string) |
+| `LEN(f)` | the constant n |
+
+A dynamic array of fixed-length strings is far, like a numeric one (`B$DDIM` flags 01h); a static one has the static descriptor flags 40h.
+
+## Strings of bytes, MID$, LSET, PRINT USING
+
+| Use | Code |
+|---|---|
+| `MKI$`, `MKL$`, `MKS$`, `MKD$`, `MKC$`, `MKSMBF$`, `MKDMBF$` | `B$FMKI(n)`, `B$FMKL`, `B$FMKS`, `B$FMKD`, `B$FMKC`, `B$FMSF`, `B$FMDF` with the value pushed (2, 4 or 8 bytes, high word first) |
+| `CVI`, `CVL` | `B$FCVI(s$)` (AX), `B$FCVL(s$)` (DX:AX) |
+| `CVS`, `CVD`, `CVC`, `CVSMBF`, `CVDMBF` | `B$FCVS`, `B$FCVD`, `B$FCVC`, `B$MCVS`, `B$MCVD`: AX = address of the result, loaded from there |
+| `MID$(v, s [, n]) = x$` | `B$SMID(far v, length or 0, x$, n or 7FFFh, s)` |
+| `LSET v = x$`, `RSET v = x$` | `B$LSET(x$, far v, length or 0)`, `B$RSET(...)` |
+| `FIELD #n, w AS v$, …` | `B$FLDP(n)`, then `B$FIEL(w, descriptor of v$)` for each field |
+| `PRINT [#n,] USING f$; items` | `B$USNG(f$)` after `B$CHOU` / `B$LPRT`, then the items, each followed by `;` (`B$PSxx`, also after a `,`), the last one by `B$PExx`; after a final separator, `B$PEOS` (also on the screen) |
+
+## System
+
+| Use | Code |
+|---|---|
+| `DATE$`, `TIME$`, `COMMAND$`, `CSRLIN` | `B$FDAT`, `B$FTIM`, `B$FCMD`, `B$CSRL` |
+| `DATE$ = d$`, `TIME$ = t$`, `ERR = n` | `B$SDAT(d$)`, `B$STIM(t$)`, `B$ERRS(n)` |
+| `POS(n)`, `ENVIRON$(s$)`, `ENVIRON$(n)`, `ENVIRON s$` | `B$FPOS(n)`, `B$FEVS(s$)`, `B$FEVI(n)`, `B$SENV(s$)` |
+| `FRE(s$)`, `FRE(n)`, `SETMEM(n)`, `STACK` | `B$FRSD(s$)`, `B$FRI2(n)`, `B$SETM(long)`, `B$FSTK` (DX:AX) |
+| `STACK n`, `CLEAR [, [, s]]` | `B$SSTK(long n, 1)`, `B$SCLR(s or 0, 1 if s is given)` |
+| `DEF SEG = s`, `DEF SEG` | `B$DSEG(s)`, `B$DSG0` |
+| `PEEK(a)`, `POKE a, v` | inline: `mov es, b$seg` (an external variable of the runtime) and a byte access at `es:[a]` |
+| `INP(p)`, `OUT p, v`, `WAIT p, a [, x]` | inline `in al, dx` / `out dx, al`; `WAIT` loops on `in al, dx / xor al, bl / and al, cl / jz` |
+| `VARPTR(v)`, `VARSEG(v)` | the offset of v, DS (or ES for an element of a dynamic far array) |
+| `VARPTR$(v)` | `B$VARP(offset, type code)` |
+| `SADD(s$)`, `SSEG(s$)`, `SSEGADD(s$)` | `B$SADD(s$)` (AX offset, DX segment), `B$SSEG(s$)` |
+| `CHAIN f$`, `RUN`, `RUN f$`, `RUN line` | `B$SCHN(f$)`, `B$RUN1`, `B$SRUN(f$)`, `call B$RUNL` then `jmp line` |
+| `SHELL [s$]`, `SLEEP [n]` | `B$SSHL(s$ or "")`, `B$SLEP(long n or 0)` |
+| `TRON`, `TROFF` | nothing: BC warns `Statement Ignored` |
+
 ## Error handling
 
 As observed in BC 7.1 output with `/E` and `/X`:
@@ -308,12 +357,10 @@ The statement table follows the code of the module (after `B$CENP`). It is a lis
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
 
 - `SEG` parameters of procedures defined in the module;
-- `PRINT USING`, `MKS$`/`CVS` and the other conversions between numbers and strings of bytes;
 - `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
-- `FIELD`, `PRINT # USING`, `OPEN ... FOR ISAM`;
-- fixed-length strings;
-- every statement not listed above (graphics, sound, events…).
+- `OPEN ... FOR ISAM` and the other ISAM statements;
+- graphics, sound and events (`SCREEN`, `PSET`, `PLAY`, `SOUND`, `ON KEY`…).
 
 See the [[Roadmap]] for when they come.
 

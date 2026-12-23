@@ -24,7 +24,7 @@ Within phase 4, classes are the top priority.
 | 1.8 | Code generation: SINGLE, DOUBLE and CURRENCY (BC's floating-point conventions), math functions | ✅ Done |
 | 1.9 | Error handling: `ON [LOCAL] ERROR`, `RESUME`, `ERROR`, `ERR`, `ERL`, `ERDEV`, switches `/E` and `/X` | ✅ Done |
 | 1.10 | Files: `OPEN`, `CLOSE`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `GET`/`PUT`, `SEEK`, `EOF`, `LOF`, `LOC`, `FREEFILE`, `KILL`, `NAME`, directories | ✅ Done |
-| 1.11 | Fixed-length strings, `FIELD`/`LSET`/`RSET`, `MID$` statement, `MKI$`/`CVI` and the other conversions, `PRINT USING`, the remaining functions | Planned |
+| 1.11 | Fixed-length strings, `FIELD`/`LSET`/`RSET`, `MID$` statement, `MKI$`/`CVI` and the other conversions, `PRINT USING`, the remaining functions | ✅ Done |
 | 1.12 | Graphics, sound and events: `SCREEN`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `VIEW`, `WINDOW`, `PALETTE`, `PLAY`, `SOUND`, `ON KEY`/`TIMER`/… | Planned |
 | 1.13 | ISAM (PDS 7.1 databases) | Planned |
 | 1.14 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]], [[Code Generation]]) | Planned |
