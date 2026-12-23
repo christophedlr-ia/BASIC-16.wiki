@@ -50,7 +50,7 @@ The first 30h bytes of the code segment. Offsets are DGROUP offsets, written wit
 
 | Offset | Contents |
 |---|---|
-| 00h | `bl` |
+| 00h | `bl`; `bm` when compiled with `/E`, `/X`, `/V` or `/W` |
 | 02h | module name, 8 characters, padded with spaces |
 | 0Ah | 0 |
 | 0Ch | offset of BC_DS + 2 |
@@ -64,7 +64,7 @@ The first 30h bytes of the code segment. Offsets are DGROUP offsets, written wit
 | 22h | size of the temporaries of the module level (in its BP frame) |
 | 24h–2Bh | 0 |
 | 2Ch | `FFFF` |
-| 2Eh | `1084` |
+| 2Eh | flags: `84h`, plus `1000h` without any of `/E`, `/X`, `/V`, `/W`; `800h` for `/V` or `/W`, `400h` for `/V`; `40h` for `/E`, `20h` for `/X` (so `1084h` plain, `00C4h` with `/E`, `0C84h` with `/V`) |
 
 The code of the module level follows at 30h. It has no prologue: the runtime sets up its frame and calls it. It ends with a far call to `B$CENP`, which does not return.
 
@@ -331,6 +331,59 @@ A dynamic array of fixed-length strings is far, like a numeric one (`B$DDIM` fla
 | `SHELL [s$]`, `SLEEP [n]` | `B$SSHL(s$ or "")`, `B$SLEP(long n or 0)` |
 | `TRON`, `TROFF` | nothing: BC warns `Statement Ignored` |
 
+## Graphics and sound
+
+As observed in BC 7.1 output. A point is set first: `B$N1I2(x, y)` for the first point, `B$N2I2` for the second one (`LINE`, `GET`), `B$S1I2`/`B$S2I2` with `STEP`; with two INTEGER coordinates, else `...R4` with two SINGLEs. A color, style or border is a word, FFFFh when omitted (the low word of a LONG).
+
+| Use | Code |
+|---|---|
+| `SCREEN a, b, c, d` | `B$CSCN` with, for each argument, 1 and the value, or 0 when it is omitted, then the number of words (like `COLOR`, `LOCATE`). A literal mode also declares an external that makes LINK take the screen driver: `B$CGAUSED` (1, 2), `B$HRCUSED` (3), `B$EGAUSED` (7–10), `B$VGAUSED` (11, 12), `B$GRPUSED` (any other mode or an expression: every driver); none for mode 0 |
+| `PSET p`, `PRESET p`, `PSET p, c` | point, then `B$PSET`, `B$PRST`, `B$PSTC(c)` |
+| `LINE [p1]-p2, c, B/BF, style` | points, then `B$LINE(c, style, 0 / 1 = B / 2 = BF)` |
+| `CIRCLE p, r, c, start, end, aspect` | point, `B$CSTT(start)`, `B$CSTO(end)`, `B$CASP(aspect)` for those given (SINGLEs), then `B$CIRC(r as SINGLE, c)` |
+| `PAINT p, c, border` / `PAINT p, tile$, border, bg$` | `B$PAIN(c, border)` / `B$PNTC(tile$, border, bg$ or FFFFh)` |
+| `VIEW`, `VIEW [SCREEN] (x1, y1)-(x2, y2), c, border` | `B$VEW0`; `B$VIEW(x1, y1, x2, y2, c, border, FFFFh for SCREEN else 0)` (INTEGERs) |
+| `VIEW PRINT [a TO b]` | `B$VWPT(a, b)` (FFFFh, FFFFh without them) |
+| `WINDOW`, `WINDOW [SCREEN] (x1, y1)-(x2, y2)` | `B$WIN0`; `B$WIND(x1, y1, x2, y2 as SINGLEs, FFFFh or 0)` |
+| `PALETTE`, `PALETTE a, c`, `PALETTE USING arr` | `B$PAL0`; `B$PAL2(a, c as LONG)`; `B$PALU(far address, descriptor)` |
+| `GET p1-p2, arr`, `PUT p, arr, action` | points, then `B$GGET(far address, descriptor)`, `B$GPUT(far address, descriptor, action)`: action 0 `OR`, 1 `AND`, 2 `PRESET`, 3 `PSET`, 4 `XOR` (the default). The far address is the data of the whole array or the element; the descriptor's near address follows |
+| `DRAW s$`, `PCOPY a, b` | `B$DRAW(s$)`, `B$PCPY(a, b)` |
+| `POINT(x, y)`, `POINT(n)`, `PMAP(x, n)` | `B$PNI2` / `B$PNR4` (AX, an INTEGER); `B$PNT1(n)`, `B$PMAP(x as SINGLE, n)`: AX = address of a SINGLE |
+| `SCREEN(r, c [, z])` | `B$FSCN(r, c, z or 0)` |
+| `SOUND f, d`, `PLAY s$`, `PLAY(n)` | `B$SOND(f, d as SINGLE)`, `B$SPLY(s$)`, `B$FPLY(n)` |
+| `STICK(n)`, `STRIG(n)`, `PEN(n)` | `B$STIK(n)`, `B$FSTG(n)`, `B$FPEN(n)` |
+
+## Event trapping
+
+`ON event GOSUB` needs `/V` or `/W`. Both put an **event check routine** right after the module header:
+
+```
+        jmp  over
+check:  cmp  word [b$EVTFLG], 0
+        jnz  event
+        ret
+event:  pop  ax              ; the near return address becomes a far one
+        push cs
+        push ax
+        jmp  far B$EVK1      ; runs the handlers, returns after the call
+over:
+```
+
+and call it (near) where events may be handled:
+
+- **`/W`**: after each line number or label definition, except at the very start of the program.
+- **`/V`**: after each executable statement, emitted at the start of the next one (so not after the last one): also after `DO`, `CASE`, `END IF`, `ELSE`, the condition of a single-line `IF` and its `THEN` part. Not after `END`, `RETURN`, `GOTO`, `ON ... GOTO`, `RESUME`, `EXIT`, the end of a procedure, declarations. A `GOTO` calls it right before its jump.
+- **`EVENT OFF`** and **`EVENT ON`** generate no code: they stop and restart the calls. A check due in `EVENT OFF` is made after `EVENT ON`.
+
+With `/V` or `/W`, `GOSUB` and `RETURN` go through the runtime (`B$GOSA`, `B$RETA`), as with `/E`, since the runtime calls the handlers.
+
+| Use | Code |
+|---|---|
+| `ON KEY(n)`, `TIMER(n)`, `COM(n)`, `PEN`, `PLAY(n)`, `STRIG(n)`, `UEVENT GOSUB label` | `B$ONKA`, `B$ONTA` (n is a LONG), `B$ONCA`, `B$ONPA`, `B$ONLA`, `B$ONSA`, `B$ONUE` with `[n,] far label` (`push cs`; FFFFh for `GOSUB 0`) |
+| `KEY(n)`, `TIMER`, `COM(n)`, `PEN`, `PLAY`, `STRIG(n)`, `UEVENT` + `ON`/`OFF`/`STOP` | `B$ETK0`/`1`/`2`, `B$ETT…`, `B$ETC…`, `B$EPE…`, `B$ETL…`, `B$ETS…`, `B$EUE…` with `[n]` |
+| `KEY ON`, `KEY OFF`, `KEY LIST`, `KEY n, s$` | `B$KFUN(1 / 0 / 2)`, `B$KMAP(n, s$)` |
+| `STRIG ON`, `STRIG OFF` | nothing (the old form) |
+
 ## Error handling
 
 As observed in BC 7.1 output with `/E` and `/X`:
@@ -348,7 +401,7 @@ With either switch, the code changes in three places, so that the runtime can un
 
 - `GOSUB label` is `mov ax, label; call B$GOSA` (the runtime keeps the return addresses), `RETURN` is `B$RETA`, and `RETURN label` is `call B$RELA; jmp label`;
 - `EXIT SUB`, `EXIT FUNCTION` and `EXIT DEF` call `B$EXTS` before their jump;
-- the module header gets flags in the word at 2Eh (`1084h`, plus `40h` for `/E` and `20h` for `/X`), and the word at 0Ah gives the offset of the **statement table**.
+- the module header gets `bm` and the flags `40h` (`/E`) and `20h` (`/X`) in the word at 2Eh (see the module header), and the word at 0Ah gives the offset of the **statement table**.
 
 The statement table follows the code of the module (after `B$CENP`). It is a list of word pairs: a code offset and a line number, ended by a 0 word. With `/E`, it only lists the line numbers of the program (where each one starts), which `ERL` needs. With `/X`, every statement has an entry, with the last line number seen before it in the source (also across procedures), so that the runtime finds the statement of an error (`RESUME`) and the next one (`RESUME NEXT`). In a single-line `IF ... ELSE`, the jump over the `ELSE` part is a statement of its own, so that `RESUME NEXT` after an error in the `THEN` part does not run the `ELSE` part. BC lists the line numbers in the order of their first use (a `GOTO 20` before line 20 makes its entry there); BASIC-16 writes the entries in code order, one per offset. BC also adds a `nop` at the top of some loops in `/X` mode. Neither difference changes what the runtime finds.
 
@@ -360,7 +413,7 @@ The generator reports these as *Not supported yet by the BASIC-16 code generator
 - `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
 - `OPEN ... FOR ISAM` and the other ISAM statements;
-- graphics, sound and events (`SCREEN`, `PSET`, `PLAY`, `SOUND`, `ON KEY`…).
+- `ON SIGNAL` (OS/2).
 
 See the [[Roadmap]] for when they come.
 

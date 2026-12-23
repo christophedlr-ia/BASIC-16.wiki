@@ -26,7 +26,9 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Numeric functions `ABS`, `SGN`, `CINT`, `CLNG` | ✅ | On INTEGER and LONG |
 | Strings of bytes: `MKI$`, `MKL$`, `MKS$`, `MKD$`, `MKC$`, `MKSMBF$`, `MKDMBF$`, `CVI`, `CVL`, `CVS`, `CVD`, `CVC`, `CVSMBF`, `CVDMBF`; `MID$` statement, `LSET`, `RSET` | ✅ | |
 | System: `DATE$`, `TIME$` (functions and statements), `COMMAND$`, `CSRLIN`, `POS`, `ENVIRON$`, `ENVIRON`, `FRE`, `SETMEM`, `STACK`, `DEF SEG`, `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `VARPTR`, `VARSEG`, `VARPTR$`, `SADD`, `SSEG`, `SSEGADD`, `ERR =`, `CLEAR`, `RUN`, `CHAIN`, `SHELL`, `SLEEP`, `TRON`/`TROFF` (ignored, as BC) | ✅ | `CHAIN`, `RUN`, `SHELL`, `INP`/`OUT`/`WAIT` and `SLEEP` checked against BC's code, not run by the tests |
-| Graphics, sound, events (`SCREEN`, `PSET`, `LINE`, `PLAY`, `SOUND`, `ON KEY`…) | ⏳ | Step 1.12 |
+| Graphics: `SCREEN` (statement and function), `PSET`, `PRESET`, `LINE` (`B`, `BF`, style), `CIRCLE` (arcs, aspect), `PAINT` (colors and tiles), `VIEW`, `VIEW PRINT`, `WINDOW`, `PALETTE`, `PALETTE USING`, `GET`/`PUT` with coordinates (all actions), `DRAW`, `PCOPY`, `POINT`, `PMAP` | ✅ | Checked by reading pixels back with `POINT` |
+| Sound and devices: `SOUND`, `PLAY` (statement and function), `BEEP`, `STICK`, `STRIG`, `PEN` | ✅ | Sound and devices compared with BC's code, not run by the tests |
+| Events (`/V`, `/W`): `ON KEY/TIMER/COM/PEN/PLAY/STRIG/UEVENT GOSUB`, `KEY(n)`/`TIMER`/`COM(n)`/`PEN`/`PLAY`/`STRIG(n)`/`UEVENT` `ON`/`OFF`/`STOP`, `EVENT ON`/`OFF`, `KEY n, s$`, `KEY ON`/`OFF`/`LIST` | ✅ | `ON SIGNAL` (OS/2) is not supported |
 | Metacommands (`$INCLUDE`, `$DYNAMIC`, `$STATIC`) | ✅ | `$INCLUDE` reads QBX `.BI` files |
 | ISAM | ❓ | |
 

@@ -22,6 +22,8 @@ LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
 |---|---|
 | `/?` | Show the usage |
 | `/E` | Error handling: allows `ON ERROR GOTO` and `RESUME label` (BC's `/E`) |
+| `/V` | Event trapping (`ON event GOSUB`): an event check after every statement (BC's `/V`) |
+| `/W` | Event trapping: an event check at every line number and label (BC's `/W`) |
 | `/X` | Error handling with `RESUME`, `RESUME 0`, `RESUME NEXT` and `ON ERROR RESUME NEXT` too (BC's `/X`, implies `/E`) |
 | `/ZA` | Print the syntax tree of each line (debugging) |
 | `/ZS` | Check the syntax and the semantics only: no object file |

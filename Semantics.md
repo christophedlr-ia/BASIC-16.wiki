@@ -121,6 +121,12 @@ As BC 7.1 does:
 
 As BC 7.1 does: file names, `OPEN` modes (old form), `KILL`, `NAME`, `MKDIR`, `RMDIR`, `CHDIR`, `CHDRIVE`, `FILES` and `BLOAD`/`BSAVE` take strings, otherwise `String expression required`. File numbers, `LEN =`, record numbers and positions are numbers (`AS #"x"`, `CLOSE "a"`, `PUT #1, "a"` give `Type mismatch`). `SEEK #1` without a position gives `Comma missing`. `GET`/`PUT` take a variable (`GET #1, , 5` gives `Variable required`): any type, a record or an array element. `EOF`, `LPOS` and `FREEFILE` are INTEGERs; `LOF`, `LOC`, `SEEK` and `FILEATTR` are LONGs.
 
+## Graphics and events
+
+As BC 7.1 does: coordinates, colors and the other graphics arguments are numbers (`Type mismatch`). The array of `GET`, `PUT` and `PALETTE USING` is a whole array or an element (`Array not defined` otherwise). `PAINT`'s paint may be a string (a tile), which alone allows the background argument (else `Syntax error`); the border is a number. `DRAW` and `PLAY` take a string (`String expression required`). `POINT(x, y)` is an INTEGER, `POINT(n)` and `PMAP` are SINGLEs.
+
+`ON event GOSUB` and the `KEY(n)`, `COM(n)` and `STRIG(n)` statements need `/V` or `/W` (`ON event without /V or /W on command line`), and so does `EVENT ON` (`EVENT ON without /v or /w on command line`, in lower case as BC writes it); `TIMER`, `PEN`, `PLAY`, `UEVENT ON`/`OFF`/`STOP` and `EVENT OFF` do not. The label of `ON event GOSUB` is one of the module level, also from a procedure.
+
 ## Strings
 
 As BC 7.1 does: `MID$(v, …) =` needs a string variable (`String variable required`), and its position and length are numbers. `LSET`/`RSET` assign a string to a string variable (fixed-length or not), or any record to a record; anything else gives `Record/String assignment required`, and a number assigned gives `String expression required`. `FIELD` variables must be variable-length strings (`Variable-length string required`). `SWAP` accepts any two strings: fixed-length ones of different lengths, or a fixed-length and a variable-length one. `DATE$ = x` and `TIME$ = x` take a string, `ERR = n` a number. `TRON` and `TROFF` give the warning `Statement Ignored`. `RUN line` needs a defined line number.

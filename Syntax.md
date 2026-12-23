@@ -48,6 +48,8 @@ Precedence, from lowest to highest. **All of them were checked with BC:**
 * **TYPE:** element names **may be reserved words** (`PRINT AS INTEGER`, used as `V.PRINT`). The type name may not (`TYPE Point` gives `Identifier expected`, then `Skipping forward to END TYPE statement`).
 * **Parameters:** `[BYVAL] [SEG] name[()] [AS type]`, with `AS ANY` in `DECLARE`. The old form `inarray(1)`, where the number is the count of dimensions, is used by `QBX.BI` and is accepted.
 * **Files:** `OPEN file [FOR INPUT|OUTPUT|APPEND|RANDOM|BINARY] [ACCESS READ|WRITE|READ WRITE] [SHARED|LOCK READ|LOCK WRITE|LOCK READ WRITE] AS [#]n [LEN = r]`, in this order (`LOCK` before `ACCESS` gives `AS missing`), and the old form `OPEN mode$, [#]n, file [, r]`. `GET`/`PUT [#]n [, [record] [, variable]]` (the graphics forms `GET (x, y)-…` are for a later step), `LOCK`/`UNLOCK [#]n [, [first] [TO last]]`, `NAME old AS new`, `WIDTH LPRINT n`. `WRITE [#n,] items` may not end with a separator (`WRITE 1,` is a `Syntax error`). In a function call, `#` is only accepted before the file number of `INPUT$(n, #f)` (`EOF(#1)` is a `Syntax error`).
+* **Graphics:** a point is `[STEP] (x, y)`; a missing `(` gives `Left parenthesis missing`, a missing `-` between two points `Minus sign missing`. Omitted arguments are empty between commas but the statement may not end with a comma. `LINE` takes the box option as the names `B` or `BF`. `PUT (x, y), array, action` takes `PSET`, `PRESET`, `AND`, `OR` or `XOR`. `VIEW PRINT a TO b`.
+* **Events:** `ON KEY(n) | TIMER(n) | COM(n) | PEN | PLAY(n) | STRIG(n) | UEVENT GOSUB label`; `KEY(n) | TIMER | COM(n) | PEN | PLAY | STRIG(n) | UEVENT  ON | OFF | STOP`; `KEY ON | OFF | LIST`, `KEY n, s$`; `EVENT ON | OFF`. `PLAY` followed by `ON`, `OFF` or `STOP` is the event statement, else it plays a string.
 * **Strings:** `MID$(variable, start [, length]) = expr`, `LSET`/`RSET variable = expr`, `FIELD [#]n, width AS variable {, width AS variable}`. `PRINT USING fmt; items` needs at least one item and one separator between items (`PRINT USING "x";` and `PRINT USING "x"; 1; , 2` are `Syntax error`s); it may end with a separator. `RUN line` takes a line number; `STACK` is also a function.
 * `ERR = n`, `DATE$ = d$` and `TIME$ = t$` are assignments. `END n` takes an exit code. `DEF SEG [= seg]`, `STACK n` (PDS 7.1) and `OPTION BASE n` are supported.
 
@@ -57,7 +59,7 @@ Assignment and `LET`, `PRINT`, `LPRINT`, `INPUT`, `LINE INPUT`, `DATA`, `READ`, 
 
 Statements with a plain argument list: `BEEP`, `BLOAD`, `BSAVE`, `CHAIN`, `CHDIR`, `CHDRIVE`, `CLEAR`, `CLOSE`, `CLS`, `COLOR`, `DRAW`, `ENVIRON`, `ERASE`, `ERROR`, `FILES`, `KILL`, `LOCATE`, `MKDIR`, `OUT`, `PCOPY`, `POKE`, `RANDOMIZE`, `RESET`, `RMDIR`, `RUN`, `SCREEN`, `SEEK`, `SHELL`, `SLEEP`, `SOUND`, `STACK`, `STOP`, `SWAP`, `SYSTEM`, `TROFF`, `TRON`, `WAIT`, `WIDTH`, `IOCTL`. Omitted arguments are kept (`COLOR , 2`).
 
-**Not parsed yet** ([[Roadmap]] steps 1.11 to 1.13, message `Statement not supported yet by BASIC-16`). By number of uses in the QBX samples: the ISAM statements (`RETRIEVE`, `SEEKEQ`, `SETINDEX`, `MOVENEXT`, …, and `OPEN ... FOR ISAM`), graphics `LINE`, `WINDOW`, `VIEW`, `PAINT`, `CIRCLE`, `GET`/`PUT` with coordinates, `PLAY`, `PSET`, event trapping (`KEY`, `TIMER`, `COM`, …).
+**Not parsed yet** ([[Roadmap]] step 1.13, message `Statement not supported yet by BASIC-16`). By number of uses in the QBX samples: the ISAM statements (`RETRIEVE`, `SEEKEQ`, `SETINDEX`, `MOVENEXT`, …, and `OPEN ... FOR ISAM`), and `ON SIGNAL`.
 
 ## $INCLUDE
 
