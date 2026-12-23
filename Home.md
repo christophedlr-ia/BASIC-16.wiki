@@ -10,7 +10,7 @@ BASIC-16 is a compiler and linker that modernizes the BASIC available on MS-DOS.
 
 > **Status:** phase 0 (project skeleton) and steps 1.1 (lexer), 1.2 (parser), 1.3 (semantic analysis), 1.4 (OMF objects), 1.5 (code generation, first subset), 1.6 (procedures and `DEF FN`), 1.7 (arrays, `INPUT`, `DATA`, `COMMON`), 1.8 (floating point and currency), 1.9 (error handling), 1.10 (files), 1.11 (fixed-length strings, `PRINT USING`, the other statements and functions), 1.12 (graphics, sound, events) and 1.13 (ISAM) are done.
 >
-> BC16 parses and checks QBX sources, `$INCLUDE` files included, and reports BC's errors. For numbers of every type and strings, procedures, arrays, `INPUT`, `DATA`, `COMMON`, error handling, files, fixed-length strings, `PRINT USING`, graphics, sound and event trapping included, it writes OMF objects that link with the QBX `LINK` and runtime and run like BC's, mixed with modules compiled by BC.
+> BC16 parses and checks QBX sources, `$INCLUDE` files included, and reports BC's errors. For numbers of every type and strings, procedures, arrays, `INPUT`, `DATA`, `COMMON`, error handling, files, fixed-length strings, `PRINT USING`, graphics, sound, event trapping and ISAM included, it writes OMF objects that link with the QBX `LINK` and runtime and run like BC's, mixed with modules compiled by BC.
 >
 > Each page says whether its content is *planned* or *implemented*.
 
