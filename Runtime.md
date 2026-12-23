@@ -1,6 +1,10 @@
 # Runtime
 
-> **Status: v0 implemented** (step 1.14, `src/rt/`, built as `build/rt/B16RT.LIB`). The INTEGER, LONG and STRING subset: `PRINT`, strings and their functions, procedures and `DEF FN`, dynamic arrays, `DATA`/`READ`/`RESTORE`, `INPUT`/`LINE INPUT`, `COMMON`, `CLS`/`LOCATE`/`COLOR`/`BEEP`, fatal run-time errors. Floating point, currency, error trapping, files and the other statements still need the QBX runtime (see [[Roadmap]]).
+> **Status: v0 implemented** (step 1.14, `src/rt/`, built as `build/rt/B16RT.LIB`), being completed in step 1.16. Implemented:
+> * the INTEGER, LONG and STRING subset: `PRINT`, strings and their functions, procedures and `DEF FN`, dynamic arrays, `DATA`/`READ`/`RESTORE`, `INPUT`/`LINE INPUT`, `COMMON`, `CLS`/`LOCATE`/`COLOR`/`BEEP`, fatal run-time errors;
+> * SINGLE, DOUBLE and CURRENCY (1.16a): the emulator interrupts, conversions, comparisons, math functions, `PRINT`, `STR$`, `VAL`, `READ`/`INPUT`, `RND`/`RANDOMIZE`, `TIMER`.
+>
+> Error trapping, files and the other statements still need the QBX runtime (see [[Roadmap]]).
 
 BASIC-16 has its own runtime library, compatible with QBX's (see [[QBX Reference]]): the same entry points (`B$...`), the same data layouts (string and array descriptors, module header, procedure frames) and the same calling convention. Objects compiled by BC16 **and by BC 7.1** link with it. Nothing in it comes from QBX: it is written from the behavior observed in BC's objects and programs (the observations are on this page and in [[Code Generation]]).
 
@@ -91,6 +95,53 @@ Observed with BC 7.1's runtime, output redirected:
 - `B$INPP` then checks the number of items and their types. On a mismatch it prints `Redo from start` and asks again.
 - The `B$RDxx` calls that follow take the line's items, until `B$PEOS`. `LINE INPUT` (`B$LNIN`) takes the whole line.
 
+## Floating point and CURRENCY
+
+`fpu.asm` (coprocessor code) and `fp.c` (formatting, parsing and the entry points). The C code never uses floating-point types: a SINGLE is handled as its 4 bytes, a DOUBLE or a CURRENCY as 8.
+
+**Emulator interrupts.** BC writes the 8087 instructions as `INT 34h`–`3Dh` (see [[Code Generation]]). At start-up the runtime looks for a coprocessor and installs handlers for these vectors; it puts the old ones back at exit. A handler **rewrites the instruction in the caller's code** into the real one, then returns to it, so that it runs again, and every later time, on the coprocessor at full speed:
+* `CD 34`…`CD 3B` becomes `9B D8`…`9B DF` (`FWAIT`, ESC);
+* `CD 3C xx` becomes `9B` + a segment prefix + ESC. Bits 7–6 of xx give the segment (DS, SS, CS, ES), and its low 3 bits the low bits of the ESC opcode;
+* `CD 3D` becomes `9B 90`.
+
+A coprocessor is therefore needed. The runtime uses 387 instructions such as `FSIN`, `FCOS` and `FPTAN` on any argument. Without a coprocessor, the first floating-point instruction stops the program with "Advanced feature unavailable". A software emulator may come later. The coprocessor runs with its state after `FNINIT`: 64-bit precision, round to nearest, exceptions masked. Overflow is checked where the runtime stores a result: `EXP`, `^`, the SINGLE functions, conversions to integers and to CURRENCY. The externals `FIDRQQ`… that BC's objects name are absolute symbols of value 0, and no fixup uses them.
+
+**Number formatting** (as observed in BC 7.1's output):
+* **Digits.** A SINGLE is written with 7 significant digits and a DOUBLE with **15**, rounded **half up** (12345665! prints `1.234567E+07`), with trailing zeros dropped.
+* **Notation.** With value = 0.d₁…dₙ × 10^E and P the precision:
+  * **fixed** notation when E ≤ P and, for E ≤ 0, when −E + n ≤ P;
+  * otherwise `d₁.d₂…dₙE±xx` (`D` for a DOUBLE), with at least two exponent digits.
+
+  For example, `.0000001` stays fixed but `1E-08` does not, and the DOUBLE `.00000000015` stays fixed.
+* **Signs and STR$.** A blank or `-` comes first. `PRINT` adds a space after the number; `STR$` does not.
+* **CURRENCY** is always written in fixed notation, with up to 4 decimals (`922337203685477.5807`).
+
+The digits come from the coprocessor: |x| × 10^(P−1−e) in 80-bit precision (powers 10^(2^i) as exact-nearest 80-bit constants), + 0.5, truncated, then `FBSTP`. The estimate of e, from `log10`, is corrected when the result has P+1 or P−1 digits.
+
+**Parsing** (`VAL`, `READ`, `INPUT`):
+* **Digits.** Up to 40 significant digits are kept, and the first 18 are scaled by a power of ten in 80-bit precision.
+* **READ and INPUT** are strict: blanks around the number and an optional type character at the end are allowed; anything else is "Syntax error" for `READ`, or "Redo from start" for `INPUT`.
+* **`VAL`** ignores blanks anywhere (`VAL(" 1 2")` = 12, `VAL("- 3")` = −3) and stops at the first character that does not fit.
+  * `&H`/`&O`: a value up to FFFFh is a signed INTEGER (`VAL("&HFFFF")` = −1), a larger one a LONG.
+  * A sign before `&` is a "Type mismatch".
+  * `VAL("1e400")` is an "Overflow", `VAL("1E-400")` is 0.
+* **CURRENCY** values are parsed exactly from their digits and rounded half to even (`READ` of `12.34567` gives 12.3457).
+
+**CURRENCY arithmetic** is done on the CPU stack, as BC expects:
+* `__aFcyadd` and `__aFcysub` check for signed overflow.
+* `__aFcymul` multiplies exactly (128 bits), divides by 10000 and rounds **half to even** (.0003@ × .5@ = .0002; −.0003@ × 1.5@ = −.0004).
+* `CCUR`, `CINT` and `CLNG` of a CURRENCY round half to even as well.
+* `INT`/`FIX` of a CURRENCY are computed on the coprocessor (exact for every CURRENCY value).
+
+**RND** is BASIC's generator:
+* the seed is 24 bits, 50000h at start; each step is seed = (seed × FD43FDh + C39EC3h) mod 2^24, and the value is seed / 2^24;
+* `RND(0)` repeats the last value;
+* `RND(n)` with n < 0 sets seed = (bits of the SINGLE n mod 2^24) + (bits >> 24), then steps;
+* `RANDOMIZE x` sets bits 8–23 of the seed to the XOR of the two high words of the DOUBLE x;
+* `RANDOMIZE` without an argument asks `Random-number seed (-32768 to 32767)? `, re-asking with `? ` after a blank line, "Overflow" if the number is out of range, and "Redo from start"; the integer becomes bits 8–23 of the seed.
+
+All of this matches QBX's values. `TIMER` comes from DOS's time (hundredths of seconds).
+
 ## Fatal errors
 
 As BC 7.1's runtime does: a new line, then `<message> in module <NAME> at address <segment>:<offset>`, where NAME is padded to 8 characters and the address is that of the BASIC code, then exit code **255**. The address follows the runtime's frames, or is that of the fault for `INT 0`. It differs from QBX's only because the memory layout differs.
@@ -101,4 +152,4 @@ As BC 7.1's runtime does: a new line, then `<message> in module <NAME> at addres
 
 ## Entry points of v0
 
-`B$CENP` `B$CEND` `B$CENC` `B$ENRA` `B$ENSA` `B$ENFA` `B$EXSA` `B$EXFA` `B$OGTA` `B$OGSA` · `B$PSI2` `B$PCI2` `B$PEI2` `B$PSI4` `B$PCI4` `B$PEI4` `B$PSSD` `B$PCSD` `B$PESD` `B$PEOS` `B$FTAB` `B$FSPC` · `B$SASS` `B$SACT` `B$SCAT` `B$SCMP` `B$SWSD` `B$STDL` `B$SCPF` `B$FLEN` `B$LEFT` `B$RGHT` `B$FMID` `B$FCHR` `B$FASC` `B$SPAC` `B$STRS` `B$STRI` `B$INS2` `B$INS3` `B$UCAS` `B$LCAS` `B$LTRM` `B$RTRM` `B$STI2` `B$STI4` `B$FHEX` `B$FOCT` `B$LDFS` `B$ASSN` · `B$MUI4` `B$DVI4` `B$RMI4` `B$CPI4` · `B$DDIM` `B$RDIM` `B$RDMP` `B$ERAS` `B$LBND` `B$UBND` · `B$RDI2` `B$RDI4` `B$RDSD` `B$RSTA` `B$RSTB` `B$INPP` `B$LNIN` · `B$SCLS` `B$LOCT` `B$COLR` `B$BEEP`, and the data `$AC`, `$DAC`, `b$seg`, `b$EVTFLG`, `B$mpsbps`.
+`B$CENP` `B$CEND` `B$CENC` `B$ENRA` `B$ENSA` `B$ENFA` `B$EXSA` `B$EXFA` `B$OGTA` `B$OGSA` · `B$PSI2` `B$PCI2` `B$PEI2` `B$PSI4` `B$PCI4` `B$PEI4` `B$PSSD` `B$PCSD` `B$PESD` `B$PEOS` `B$FTAB` `B$FSPC` · `B$SASS` `B$SACT` `B$SCAT` `B$SCMP` `B$SWSD` `B$STDL` `B$SCPF` `B$FLEN` `B$LEFT` `B$RGHT` `B$FMID` `B$FCHR` `B$FASC` `B$SPAC` `B$STRS` `B$STRI` `B$INS2` `B$INS3` `B$UCAS` `B$LCAS` `B$LTRM` `B$RTRM` `B$STI2` `B$STI4` `B$FHEX` `B$FOCT` `B$LDFS` `B$ASSN` · `B$MUI4` `B$DVI4` `B$RMI4` `B$CPI4` · `B$DDIM` `B$RDIM` `B$RDMP` `B$ERAS` `B$LBND` `B$UBND` · `B$RDI2` `B$RDI4` `B$RDSD` `B$RSTA` `B$RSTB` `B$INPP` `B$LNIN` · `B$SCLS` `B$LOCT` `B$COLR` `B$BEEP` · 1.16a: `B$FCMP` `B$FIL2` `B$FILD` `B$FIS2` `B$FIST` `B$INT4/8` `B$FIX4/8` `B$SGN4/8` `B$SIN4/8` `B$COS4/8` `B$TAN4/8` `B$ATN4/8` `B$EXP4/8` `B$LOG4/8` `B$POW4/8` `B$PSR4` `B$PCR4` `B$PER4` `B$PSR8` `B$PCR8` `B$PER8` `B$PSCY` `B$PCCY` `B$PECY` `B$STR4` `B$STR8` `B$STCY` `B$FVAL` `B$RDR4` `B$RDR8` `B$RDCY` `B$RND0` `B$RND1` `B$RNZP` `B$RNZ0` `B$TIMR` `B$CPCY` `B$CYFP` `B$FPCY` `B$CYI2` `B$CYI4` `B$I2CY` `B$I4CY` `B$INTC` `B$FIXC` `B$SGCY` `__aFcyld(e)` `__aFcyst(e)` `__aFcyadd` `__aFcysub` `__aFcymul` `__aFcychs` `__aFcyabs`, and the data `$AC`, `$DAC`, `b$seg`, `b$EVTFLG`, `B$mpsbps`.
