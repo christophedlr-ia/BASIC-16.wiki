@@ -13,6 +13,7 @@ Lexer → parser → semantic analysis (symbols, types) → code generation (16-
 
 * **Lexer** (implemented): works one logical line at a time, in a fixed 1 KB buffer, so its memory use does not grow with the source size. Token text points into that buffer and stays valid until the next line is read. See [[Lexical Rules]].
 * **Parser** (implemented): one-pass, one logical line at a time, with an arena reset per line. Block statements are separate statements, and a block stack checks their nesting. See [[Syntax]].
+* **Semantic analysis** (implemented): runs on each line right after it is parsed. It types the expressions, resolves the names in a symbol table (module and local hash tables, symbols allocated one by one on the far heap) and folds constants. See [[Semantics]].
 * **Diagnostics:** message texts are those of BC 7.1 (`Invalid character`, `Overflow in numeric constant`, …). They are reported with the physical line and column.
 
 ## Design constraints

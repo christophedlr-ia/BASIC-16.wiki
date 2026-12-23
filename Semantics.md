@@ -1,0 +1,112 @@
+# Semantics
+
+> **Status: implemented** (step 1.3, `src/bc16/sema.*`, `symtab.*`, `types.*`). Every rule below was checked against the real BC 7.1 (see [[QBX Reference]]). The tests are in `tests/unit/t_sema.cpp`. The QBX sample sources (`make samples`) produce **no error and no warning** besides the statements not supported yet.
+
+## How the analysis works
+
+* Like the parser (see [[Syntax]]), the analysis is **one-pass and line by line**. `Sema::analyze()` takes the statements of a line right after they are parsed. It sets the type (`Expr::type`) and the symbol (`Expr::sym`) of every expression and reports BC's errors. Then the line is freed.
+* **A name means what the lines before it made of it,** as in BC. A `FUNCTION` that is neither declared nor defined yet is an array (`PRINT F(2)` before `FUNCTION F` gives `Array not dimensioned`, then `Name of subprogram illegal`). A `DEF FN` must be defined before its first use (`Function not defined`).
+* **Symbols:**
+  * Module-level symbols live for the whole module: variables, constants, procedures, `TYPE`s.
+  * Local symbols live until the end of their procedure (`END SUB`, `END FUNCTION`, `END DEF`).
+  * Each symbol is allocated with the exact size of its name, on the far heap in the DOS build.
+  * **Labels** are kept for the whole module. A reference is kept until its label is defined.
+* Like BC, the analysis reports one severe error per statement. After a `SUB` or `FUNCTION` line in error, it still enters the procedure, so its local names do not leak into the module.
+
+## Types
+
+| Type | Suffix | Size | Notes |
+|---|---|---|---|
+| INTEGER | `%` | 2 | |
+| LONG | `&` | 4 | |
+| SINGLE | `!` | 4 | the default (`DEFSNG A-Z`) |
+| DOUBLE | `#` | 8 | |
+| CURRENCY | `@` | 8 | integer scaled by 10000 (PDS 7.1). `CURRENCY` is not a reserved word: `AS CURRENCY` is written as a type name |
+| STRING | `$` | 4 (descriptor) | |
+| STRING * n | `$` | n | 1 ≤ n ≤ 32767, else `Integer between 1 and 32767 required` |
+| TYPE record | | sum of its elements | no alignment: `INTEGER, LONG, STRING * 3, DOUBLE` gives `LEN` = 17 |
+
+**DEFINT, DEFLNG, DEFSNG, DEFDBL, DEFSTR and DEFCUR** act **textually**: they apply from where they are written to the end of the file. That includes the procedures that follow, and lines after a `DEFINT` written *inside* a SUB.
+
+The default type of a `DEF FNname` comes from the **letter after `FN`**: after `DEFINT A`, `FNA` is an INTEGER.
+
+### Result types of the operators
+
+Checked by storing the results into a DOUBLE variable. For example, `Y& = 16777217: X# = Y& * 1!` keeps 16777217, so `LONG * SINGLE` is a DOUBLE.
+
+| Operators | Result |
+|---|---|
+| `+` `-` `*` | the wider type: INTEGER < LONG < SINGLE < DOUBLE. **LONG with SINGLE gives DOUBLE.** CURRENCY with INTEGER or LONG gives CURRENCY, and CURRENCY with SINGLE or DOUBLE gives DOUBLE. `+` also joins two strings |
+| `/` `^` | SINGLE if both operands are INTEGER or SINGLE, otherwise DOUBLE (`10 / 3` = 3.333333, `10& / 3` = 3.33333333333333) |
+| `\` `MOD` `AND` `OR` `XOR` `EQV` `IMP` `NOT` | INTEGER if both operands are INTEGER, otherwise LONG. Floating-point operands are rounded to LONG, with halves going to even: `70000.5 \ 2` = 35000, `7.5 \ 1` = 8, `NOT 1.6` = -3 |
+| `=` `<>` `<` `<=` `>` `>=` | INTEGER (-1 or 0), between two numbers or two strings |
+
+The math functions follow the `/` rule: `SQR(2)` is a SINGLE, while `SQR(2&)` and `SIN(1@)` are DOUBLEs. `ABS`, `INT` and `FIX` keep the type of their argument, and `VAL` returns a DOUBLE.
+
+### Type errors
+
+* A string mixed with a number gives `Type mismatch`. That covers assignments, operators, `-"a"`, conditions (`IF "a"`), `CASE` items against the `SELECT` expression, `FOR` bounds and the arguments of builtin functions (`LEFT$(1, 2)`, `STR$("a")`).
+* A record in an expression gives `Typed variable not allowed in expression` (`PRINT V`, `IF A = B`). Records are only assigned whole (`B = A`) or passed to procedures. In `INPUT V`, a record gives `Only simple variables allowed`.
+* `LINE INPUT X` gives `String variable required`. `PRINT USING 5` gives `String expression required`. A wrong number of arguments to a builtin gives `Argument-count mismatch`.
+
+## Variables
+
+* **A name with a suffix is a different variable for each type.** `A% = 1: A! = 2: A = 3: PRINT A%; A!; A` prints `1 3 3`, because `A` is `A!` under the default DEFSNG.
+* **A scalar and an array of the same name are two variables.** `A = 1: A(1) = 2` is valid.
+* **`DIM X AS INTEGER`** gives `X` a single type. After it, `X%` is the same variable and `X!` is a `Duplicate definition`, even if `X!` was used before the `DIM`. `DIM A% AS INTEGER` (a suffix together with `AS`) is a `Syntax error`. A second `DIM X` gives `Duplicate definition`. An unknown type gives `TYPE not defined`.
+* **Dots are part of names.** `V.X = 5` is an ordinary variable unless `V` is a record variable. In that case it is the element `X` of `V`, and `Env.MainTitle.Title` walks nested records.
+
+## Arrays
+
+* **Implicit arrays.** An array used without `DIM` gets the number of dimensions it is used with, each with bounds 0 to 10, and the **warning** `Array not dimensioned`. A warning does not stop the compilation.
+* **Dimensions.** Using a different number of dimensions afterwards gives `Wrong number of dimensions`.
+* **A second DIM.** Dimensioning an array twice gives `Array already dimensioned`, also when the array was used implicitly before.
+* **REDIM** only works on **dynamic** arrays: after `$DYNAMIC`, with non-constant bounds, when the array was created by `REDIM`, or for any array of a non-STATIC procedure. `DIM A(5): REDIM A(10)` at module level gives `Array already dimensioned`.
+* **Array names in arguments.** `UBOUND(X)` and `ERASE X` on something that is not an array give `Array not defined`.
+
+## Constants (CONST)
+
+* **What is allowed.** The value may only use literals, other constants and operators. Anything else is a `Syntax error`: a variable, a function (`LEN("abc")`), or joining strings (`"a" + "b"`).
+* **Type.** The suffix gives the type and the value is converted: `CONST K% = 5.6` is 6. Without a suffix, the constant takes the type of its value: `CONST K = 40000` is a LONG and `CONST J = 1.5` is a SINGLE. A string value with a numeric suffix (or the reverse) gives `Type mismatch`.
+* **Evaluation.** The value is computed at compile time, with 16/32-bit wrap-around: `CONST K% = 32767 + 1` is accepted. `1 / 0` gives `Division by zero`.
+* **Using the name afterwards.** A constant name covers every suffix. `K = 2` and `K% = 2` give `Statement unrecognizable`, and a second `CONST K` gives `Syntax error`.
+* **Scope.** A `CONST` in a procedure is local to it.
+
+## Numeric overflow
+
+* An integer constant assigned to an INTEGER must fit, otherwise `Math overflow`: `X% = 40000` and `X% = -32769` fail, `X% = -32768` is fine. Floating-point values (`X% = 1.5E10`) are only checked at run time.
+* A SINGLE literal beyond about 3.4E38 gives `Math overflow` (`1E40`). A DOUBLE literal that is too large gives `Overflow in numeric constant` (`1D400`).
+* Integer arithmetic wraps without an error: `PRINT 32767 + 1` prints -32768, like the code BC generates without `/D`.
+
+## TYPE ... END TYPE
+
+* An element needs `AS type`. A `STRING` element needs a length: without one, BC reports `Asterisk missing`, then `Skipping forward to END TYPE statement`. A type that is not defined yet gives `TYPE not defined` and also skips to `END TYPE`.
+* An unknown element gives `Element not defined`. `A(1).X` reaches an element of an array of records.
+
+## SUB, FUNCTION, DECLARE, DEF FN
+
+* **Defining twice.** A second definition gives `Function already defined`, also for a SUB or a DEF FN.
+* **Name conflicts.** A procedure name already used as an array or a variable gives `Name of subprogram illegal`.
+* **DECLARE against the definition.** The definition must agree with its DECLARE: a different number of parameters gives `Argument-count mismatch`, a different parameter type gives `Parameter type mismatch`, and a different return type gives `Duplicate definition`. A parameter declared `AS ANY` matches every type.
+* **Arguments.** Calls are checked against the parameter list (`Argument-count mismatch`).
+  * **A variable** is passed by reference and must have exactly the parameter's type, otherwise `Parameter type mismatch`. This applies to an element too: `V.X` (INTEGER) passed to a LONG parameter fails. A fixed-length string may go to a `STRING` parameter.
+  * **An expression** is converted: `CALL S(X! + 1)` to an INTEGER parameter is fine, but `CALL S("x")` gives `Type mismatch`.
+  * **Arrays.** A whole array is passed as `A()`. Passing a scalar for an array parameter, or the reverse, gives `Parameter type mismatch`.
+* **Undeclared calls.** `CALL X` to a SUB that is not declared is an external call, and its arguments are not checked, even against a definition later in the file.
+* **FUNCTION calls.** A FUNCTION is called without parentheses when it has no parameter: `F()` is a `Syntax error`. Inside `FUNCTION F`, `F = value` sets the result. Elsewhere, `F = 1` gives `Variable required`. A SUB name in an expression is a `Syntax error`.
+* **Scopes.** The variables of a procedure are local. A module variable is visible in a procedure if it was declared with `DIM SHARED` or `COMMON SHARED`, or if the procedure lists it in `SHARED`. `DIM SHARED` inside a procedure gives `Simple or array variable expected`.
+
+## Labels
+
+* **One namespace for the module.** The same line number in the module and in a SUB gives `Duplicate label`. Line numbers are compared by value: `GOTO 010` goes to line `10`.
+* **Jumps stay in their procedure.** `GOTO` and `GOSUB` must not leave their procedure (a DEF FN block counts as one), otherwise `Subprogram error`. If the label comes later in the file, BC reports `Subprogram error` at the label, then `Label not defined` at the end.
+* **RESTORE** may name a module-level label from inside a procedure, since `DATA` lives at module level.
+* **Undefined labels** are reported at the end of the file. BC prints `Label not defined: 20` without a position. BC16 prints the position of the reference.
+
+## Known differences from BC
+
+* **Message positions.** BC16 places its caret at the start of the faulty expression. BC places it at the end of the token. Some errors that BC reports at the end of the file (`Math overflow`, `Subprogram error` for a backward jump) are reported by BC16 at their line.
+* **Not checked yet:**
+  * the arguments of the statements with a plain argument list (`COLOR`, `LOCATE`, …);
+  * static array bounds against the 64 KB limit;
+  * arrays inside TYPE (a PDS 7.1 extension).
