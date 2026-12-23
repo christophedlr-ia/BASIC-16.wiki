@@ -25,12 +25,23 @@ Code is compiled with `-w4 -we`: every warning is an error, on both targets.
 ```sh
 make test       # unit tests, Linux host build
 make dostest    # unit tests + tool tests, DOS build, inside DOSBox
-make check      # both
+make omfcheck   # OMF objects against dmpobj, wlink and the QBX LINK, run in DOSBox
+make check      # test + dostest + omfcheck
 ```
 
 * Run a single unit test: `build/host/unittest cmdline_switches`.
 * Run a single DOS case: `tests/dos/run.sh build/dos bchelp`.
 * Keep the DOSBox work directory for inspection: `B16_KEEP=1 tests/dos/run.sh build/dos`.
+
+### OMF checks
+
+`make omfcheck` runs `tests/omf/omfcheck.sh`:
+1. `build/host/omftool gen` writes a two-module DOS program with `OmfWriter`.
+2. Open Watcom `dmpobj` must read both modules.
+3. The program is linked with `wlink` and, when `ref/QBX` is present, with the QBX `LINK.EXE`. Both executables must print `Hello from BASIC-16 OMF!` in DOSBox.
+4. `omftool dump`, which uses `OmfReader`, must read an Open Watcom C object and a BC 7.1 object.
+
+`omftool dump FILE` is also handy on its own: it lists the records as BASIC-16's reader sees them.
 
 ### QBX samples
 

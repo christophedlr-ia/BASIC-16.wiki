@@ -8,7 +8,7 @@ BASIC-16 is a compiler and linker that modernizes the BASIC available on MS-DOS.
 * **Interoperability:** OMF object files (`.OBJ`) and libraries (`.LIB`), compatible with C/ASM code and with existing QBX `.BI`, `.LIB` and `.QLB` files.
 * **Implementation:** C++, built with Open Watcom. The tools run natively on 16-bit DOS, and a Linux host build exists for development.
 
-> **Status:** phase 0 (project skeleton) and steps 1.1 (lexer), 1.2 (parser) and 1.3 (semantic analysis) are done. BC16 parses and checks QBX sources, `$INCLUDE` files included, and reports BC's errors. It does not generate code yet. Each page says whether its content is *planned* or *implemented*.
+> **Status:** phase 0 (project skeleton) and steps 1.1 (lexer), 1.2 (parser), 1.3 (semantic analysis) and 1.4 (OMF objects) are done. BC16 parses and checks QBX sources, `$INCLUDE` files included, and reports BC's errors. It does not generate code yet. Each page says whether its content is *planned* or *implemented*.
 
 ## Pages
 

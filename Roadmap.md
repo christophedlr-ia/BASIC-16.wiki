@@ -17,7 +17,7 @@ Within phase 4, classes are the top priority.
 | 1.1 | Lexer: QBX tokens, keywords, type suffixes, line numbers and labels, comments and metacommands ([[Lexical Rules]]) | ✅ Done |
 | 1.2 | Parser and syntax tree: one line at a time, block checks, `$INCLUDE` ([[Syntax]]) | ✅ Done |
 | 1.3 | Semantic analysis: types, `DEF`*type*, symbols and scopes, `SUB`/`FUNCTION`/`DEF FN`, records, labels, constant folding ([[Semantics]]) | ✅ Done |
-| 1.4 | OMF writer (plus OMF reader, shared with the linker) | Planned |
+| 1.4 | OMF writer and reader, shared with the linker, checked with wlink and the QBX LINK ([[File Formats]]) | ✅ Done |
 | 1.5 | 16-bit x86 code generation for a first subset (`PRINT`, assignment, integer and string expressions, `IF`, `FOR`, `GOTO`) | Planned |
 | 1.6 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]]) | Planned |
 | 1.7 | LINK16 v0: OMF reading, segments and groups, fixups, MZ `.EXE` writing | Planned |
