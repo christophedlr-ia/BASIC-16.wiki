@@ -6,13 +6,19 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 
 | Feature | Status | Notes |
 |---|---|---|
-| Core syntax (variables, type suffixes `% & ! # $ @`, `DIM`, `CONST`, labels/line numbers) | 🚧 | Parsed and checked ([[Syntax]], [[Semantics]]), no code yet. `@` = CURRENCY (PDS 7.1) |
-| Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`) | 🚧 | Parsed and checked, no code yet |
+| Core syntax (variables, type suffixes `% & ! # $ @`, `DIM`, `CONST`, labels/line numbers) | 🚧 | Parsed and checked ([[Syntax]], [[Semantics]]). Code for INTEGER, LONG and STRING ([[Code Generation]]); SINGLE, DOUBLE, CURRENCY (`@`, PDS 7.1) and fixed-length strings: no code yet |
+| Integer and long arithmetic, logical and relational operators, string concatenation and comparison | ✅ | |
+| Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on INTEGER and LONG variables |
+| `PRINT`, `LPRINT` (with `;`, `,`, `TAB`, `SPC`) | ✅ | No `USING`, no files yet |
+| `END`, `STOP`, `SYSTEM`, `CLS`, `LOCATE`, `COLOR`, `BEEP`, `SWAP` | ✅ | |
 | `SUB` / `FUNCTION`, `DECLARE`, `BYVAL`, `SEG` | 🚧 | Parsed and checked (arguments, scopes), no code yet |
-| `TYPE ... END TYPE` (user-defined types) | 🚧 | Parsed and checked (sizes, elements), no code yet |
+| `TYPE ... END TYPE` (user-defined types) | 🚧 | Parsed and checked (sizes, elements); code for INTEGER/LONG elements of record variables |
 | Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `REDIM`, `ERASE`) | 🚧 | Parsed and checked, no code yet |
+| `INPUT`, `DATA`/`READ`, files | 🚧 | Parsed and checked, no code yet |
 | Error handling (`ON ERROR`, `RESUME`, `ERR`, `ERL`) | ⏳ | |
-| Built-in string/math/IO functions | ⏳ | A detailed list will be added as functions are implemented |
+| String functions `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `CHR$`, `ASC`, `STR$`, `HEX$`, `OCT$`, `INSTR`, `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`, `SPACE$`, `STRING$`, `INKEY$` | ✅ | |
+| Numeric functions `ABS`, `SGN`, `CINT`, `CLNG` | ✅ | On INTEGER and LONG |
+| Other built-in functions | ⏳ | |
 | Metacommands (`$INCLUDE`, `$DYNAMIC`, `$STATIC`) | ✅ | `$INCLUDE` reads QBX `.BI` files |
 | ISAM | ❓ | |
 

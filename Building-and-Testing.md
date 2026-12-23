@@ -26,7 +26,8 @@ Code is compiled with `-w4 -we`: every warning is an error, on both targets.
 make test       # unit tests, Linux host build
 make dostest    # unit tests + tool tests, DOS build, inside DOSBox
 make omfcheck   # OMF objects against dmpobj, wlink and the QBX LINK, run in DOSBox
-make check      # test + dostest + omfcheck
+make cgcheck    # compile tests/cg programs, link them with the QBX runtime, run them
+make check      # test + dostest + omfcheck + cgcheck
 ```
 
 * Run a single unit test: `build/host/unittest cmdline_switches`.
@@ -43,9 +44,21 @@ make check      # test + dostest + omfcheck
 
 `omftool dump FILE` is also handy on its own: it lists the records as BASIC-16's reader sees them.
 
+### Code generation checks
+
+`make cgcheck` runs `tests/cg/cgcheck.sh`. For every `tests/cg/NAME.BAS`:
+1. BC16 (host build) compiles it, and `dmpobj` must read the object.
+2. In DOSBox, the QBX `LINK.EXE` links the object with the QBX runtime (`ref/QBX/LIB`), and the program runs.
+3. Its output must be `tests/cg/NAME.out`, recorded once from the real BC 7.1 with `tests/qbx/qbxrun.sh NAME.BAS > NAME.out`.
+4. `BC16.EXE`, the DOS build run in DOSBox, must write an object identical byte for byte to the host build's.
+
+Each new code generation feature comes with such a program.
+
+`tests/cg/cgrun.sh [-k] FILE.BAS...` compiles, links and runs any programs the same way and prints their output. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
+
 ### QBX samples
 
-`make samples` runs BC16 on every sample source of the QBX installation (`ref/QBX/SRC`, see [[QBX Reference]]). They are valid BC code, so BC16 must report **no unexpected error**. Only statements not supported yet are tolerated, and they are counted.
+`make samples` runs BC16 on every sample source of the QBX installation (`ref/QBX/SRC`, see [[QBX Reference]]). They are valid BC code, so BC16 must report **no unexpected error**. Only statements not supported yet are tolerated, and they are counted. These include the first construct of each sample that the code generator cannot handle yet. The objects go to a temporary directory.
 
 ### Unit tests
 

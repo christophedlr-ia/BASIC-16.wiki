@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: planned.** This page describes the intended design and will be updated as the code is written.
+> **Status:** the compiler pipeline is implemented up to code generation for a first subset; the linker is planned.
 
 ## Tools
 
@@ -14,6 +14,8 @@ Lexer → parser → semantic analysis (symbols, types) → code generation (16-
 * **Lexer** (implemented): works one logical line at a time, in a fixed 1 KB buffer, so its memory use does not grow with the source size. Token text points into that buffer and stays valid until the next line is read. See [[Lexical Rules]].
 * **Parser** (implemented): one-pass, one logical line at a time, with an arena reset per line. Block statements are separate statements, and a block stack checks their nesting. See [[Syntax]].
 * **Semantic analysis** (implemented): runs on each line right after it is parsed. It types the expressions, resolves the names in a symbol table (module and local hash tables, symbols allocated one by one on the far heap) and folds constants. See [[Semantics]].
+* **Code generation** (implemented for a first subset): the analysis passes each statement to the code generator right after checking it. The generator assembles 8086 code into a small buffer flushed to the OMF writer, and patches forward jumps when their label is placed. The module layout, the runtime entry points and the calling convention are BC 7.1's, so the objects link with the QBX runtime. See [[Code Generation]].
+* **OMF writer** (implemented, shared with the linker): see [[File Formats]].
 * **Diagnostics:** message texts are those of BC 7.1 (`Invalid character`, `Overflow in numeric constant`, …). They are reported with the physical line and column.
 
 ## Design constraints

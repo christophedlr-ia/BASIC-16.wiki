@@ -1,6 +1,6 @@
 # Command Line
 
-> **Status:** argument parsing is implemented. Compiling and linking are not.
+> **Status:** argument parsing is implemented. BC16 compiles (see [[Code Generation]] for what); LINK16 does not link yet.
 
 BC16 and LINK16 accept the same command-line syntax as Microsoft's `BC` and `LINK` (QBX / PDS 7.1).
 
@@ -15,6 +15,16 @@ LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
 | space or `+` | Separates items inside a field (`LINK16 A+B C`) |
 | `/X` or `-X` | Switch. On the Linux host build only `-` works, because `/` starts absolute paths. `/ST:4096` gives the name `ST` and the value `4096`. Names are case-insensitive. Under DOS, `/O/E` holds two switches |
 | `;` | Ends the command line. Missing fields take their default values, and the rest of the line is ignored |
+
+## BC16 switches
+
+| Switch | Meaning |
+|---|---|
+| `/?` | Show the usage |
+| `/ZA` | Print the syntax tree of each line (debugging) |
+| `/ZS` | Check the syntax and the semantics only: no object file |
+
+Other switches are accepted and ignored for now. BC16 always generates code like BC's `/O` (stand-alone program, default library `bcl71enr`).
 
 ## Defaults
 
@@ -31,8 +41,8 @@ LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
 | Code | Meaning |
 |---|---|
 | 0 | Success (or `/?`) |
-| 1 | No input given (usage is printed) |
-| 2 | Fatal error |
+| 1 | Errors in the source (no object file is written), or no input given (usage is printed) |
+| 2 | Fatal error (file not found, cannot write the object) |
 
 QBX's `BC` and `LINK` prompt for missing fields interactively. BC16 and LINK16 do not do this yet.
 
