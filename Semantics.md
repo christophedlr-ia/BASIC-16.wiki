@@ -117,6 +117,10 @@ As BC 7.1 does:
 * `ON LOCAL ERROR` outside a procedure gives `Illegal outside of SUB or FUNCTION`. A `DEF FN` accepts it.
 * `ERROR n` takes a number (`ERROR "a"` gives `Type mismatch`), which is rounded to an INTEGER. `ERR` and `ERDEV` are INTEGERs, `ERL` is a LONG, `ERDEV$` a string.
 
+## Files
+
+As BC 7.1 does: file names, `OPEN` modes (old form), `KILL`, `NAME`, `MKDIR`, `RMDIR`, `CHDIR`, `CHDRIVE`, `FILES` and `BLOAD`/`BSAVE` take strings, otherwise `String expression required`. File numbers, `LEN =`, record numbers and positions are numbers (`AS #"x"`, `CLOSE "a"`, `PUT #1, "a"` give `Type mismatch`). `SEEK #1` without a position gives `Comma missing`. `GET`/`PUT` take a variable (`GET #1, , 5` gives `Variable required`): any type, a record or an array element. `EOF`, `LPOS` and `FREEFILE` are INTEGERs; `LOF`, `LOC`, `SEEK` and `FILEATTR` are LONGs.
+
 ## Known differences from BC
 
 * **Message positions.** BC16 places its caret at the start of the faulty expression. BC places it at the end of the token. Some errors that BC reports at the end of the file (`Math overflow`, `Subprogram error` for a backward jump) are reported by BC16 at their line.

@@ -95,8 +95,8 @@ Calls to the runtime are far calls (`9A` with a POINTER fixup to the external), 
 |---|---|
 | `PRINT` item | `B$P`*xyy*. *x*: `S` if followed by `;`, `C` if followed by `,`, `E` at the end of the statement (new line). *yy*: `I2` integer, `I4` long, `R4` single, `R8` double, `CY` currency, `SD` string |
 | `PRINT` alone, `PRINT ;` | `B$PESD` / `B$PSSD` with the empty string |
-| `TAB(n)`, `SPC(n)` in `PRINT` | `B$FTAB(n)` / `B$FSPC(n)`, then the empty string printed with the following separator |
-| `LPRINT` | `B$LPRT` first, then the `PRINT` calls |
+| `TAB(n)`, `SPC(n)` in `PRINT` | `B$FTAB(n)` / `B$FSPC(n)`, then the empty string printed with the following separator. As the last item, `TAB`/`SPC` acts as if followed by `;`: no new line, no empty string |
+| `LPRINT` | `B$LPRT` first, then the `PRINT` calls; a statement that ends without a new line (final `;`, `,`, `TAB` or `SPC`) then calls `B$PEOS` |
 | `a$ = b$` | `B$SASS(source, destination)` |
 | `a$ + b$` | `B$SCAT(a, b)` → temporary |
 | `a$` compared with `b$` | `B$SCMP(a, b)` sets the flags as an unsigned compare (`JB`, `JA`…) |
@@ -253,6 +253,35 @@ As observed in BC 7.1 /O output, with the default emulator library (`BCL71ENR.LI
 - **Calls are made before the expression that uses them.** BC calls every FUNCTION and DEF FN of an expression first, and keeps their results in hidden variables. The FPU stack is therefore empty during a call, and BASIC-16 does the same.
 - **`FOR` with a SINGLE, DOUBLE or CURRENCY variable** follows the integer layout. The start value stays in ST0 (or on the CPU stack) until the test, which stores it. A non-constant step is tested against 0 at run time.
 
+## Files
+
+As observed in BC 7.1 output. A file number is an integer argument (`#` changes nothing); a record number or position is a LONG.
+
+| Statement | Code |
+|---|---|
+| `OPEN f$ [FOR mode] [ACCESS a] [lock] AS n [LEN = r]` | `B$OPEN(f$, n, r or FFFFh, mode word)`. Mode word: the low byte is the mode (`INPUT` 1, `OUTPUT` 2, `RANDOM` 4 — also when `FOR` is omitted —, `APPEND` 8, `BINARY` 20h), bits 8–11 the access (`READ` 1, `WRITE` 2, `READ WRITE` 3), bits 12–15 the lock (`LOCK READ WRITE` 1, `LOCK WRITE` 2, `LOCK READ` 3, `SHARED` 4): the DOS sharing modes |
+| `OPEN m$, n, f$ [, r]` | `B$OOPN(m$, n, f$, r or FFFFh)` |
+| `CLOSE [n1, n2…]` | `B$CLOS(n1, n2…, count)`; `CLOSE` alone is `B$CLOS(0)` |
+| `RESET` | `B$REST` |
+| `PRINT #n, …`, `WRITE #n, …` | `B$CHOU(n)`, then the `PRINT` / `WRITE` calls. A statement that ends without a new line then calls `B$PEOS` |
+| `WRITE items` | `B$WRIT`, then each item with `B$PSxx` and the last one with `B$PExx` (the runtime adds the commas and the quotes); `WRITE` alone is `B$PESD("")` |
+| `INPUT #n, v…` | `B$DSKI(n)`, then `B$RDxx` for each variable (as `READ`), then `B$PEOS` |
+| `LINE INPUT #n, v$` | `B$DSKI(n)`, then `B$LNIN("", far address of v$, 0, 1)` |
+| `GET` / `PUT [#]n [, [r] [, v]]` | `B$GET1(n)`, `B$GET2(n, r)`, `B$GET3(n, far v, size)`, `B$GET4(n, r, far v, size)` (`B$PUTx` the same); the size of a variable-length string is 0: `BINARY` files read or write its current length |
+| `SEEK [#]n, p` | `B$SSEK(n, p)` |
+| `LOCK` / `UNLOCK [#]n [, [a] [TO b]]` | `B$LOCK(n, a, b, flags)`: flags 1 for `UNLOCK`, + 2 if records are given (`n, r` is `r TO r`; `n, TO b` is `1 TO b`); without records a and b are 0 |
+| `WIDTH [c] [, r]`, `WIDTH #n, w`, `WIDTH d$, w`, `WIDTH LPRINT w` | `B$WIDT(c, r)` (FFFFh when omitted), `B$FWID(n, w)`, `B$DWID(d$, w)`, `B$LWID(w)` |
+| `IOCTL #n, s$`, `BSAVE f$, o, l`, `BLOAD f$ [, o]` | `B$SICT(n, s$)`, `B$BSAV(f$, o, l)`, `B$BLOD(f$, o or 0, 1 if o is given)` |
+| `KILL`, `MKDIR`, `RMDIR`, `CHDIR`, `CHDRIVE`, `FILES [s$]` | `B$KILL`, `B$MDIR`, `B$RDIR`, `B$CDIR`, `B$CHDR`, `B$FILS` (the empty string when omitted) |
+| `NAME a$ AS b$` | `B$NAME(a$, b$)` |
+
+| Function | Code |
+|---|---|
+| `EOF(n)`, `LPOS(n)`, `FREEFILE` | `B$FEOF(n)`, `B$LPOS(n)`, `B$FREF` (AX) |
+| `LOF(n)`, `LOC(n)`, `SEEK(n)`, `FILEATTR(n, a)` | `B$FLOF`, `B$FLOC`, `B$FSEK`, `B$FATR(n, a)` (DX:AX) |
+| `INPUT$(c [, [#]n])` | `B$FINP(c, n)`, n = 7FFFh for the keyboard |
+| `DIR$ [(s$)]`, `CURDIR$ [(d$)]`, `IOCTL$(n)` | `B$FDR0` / `B$FDR1(s$)`, `B$FCD0` / `B$FCD1(d$)`, `B$FICT(n)` |
+
 ## Error handling
 
 As observed in BC 7.1 output with `/E` and `/X`:
@@ -282,7 +311,7 @@ The generator reports these as *Not supported yet by the BASIC-16 code generator
 - `PRINT USING`, `MKS$`/`CVS` and the other conversions between numbers and strings of bytes;
 - `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
-- files (`OPEN`, `INPUT #`, `PRINT #`…);
+- `FIELD`, `PRINT # USING`, `OPEN ... FOR ISAM`;
 - fixed-length strings;
 - every statement not listed above (graphics, sound, events…).
 
