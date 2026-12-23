@@ -1,0 +1,39 @@
+# Command Line
+
+> **Status:** argument parsing is implemented. Compiling and linking are not.
+
+BC16 and LINK16 accept the same command-line syntax as Microsoft's `BC` and `LINK` (QBX / PDS 7.1).
+
+```
+BC16   [switches] source [,[object] [,[listing]]] [;]
+LINK16 [switches] objs [,[exe] [,[map] [,[libs]]]] [;]
+```
+
+| Element | Meaning |
+|---|---|
+| `,` | Separates fields. A field may be empty (`PROG,,LIST`) |
+| space or `+` | Separates items inside a field (`LINK16 A+B C`) |
+| `/X` or `-X` | Switch. On the Linux host build only `-` works, because `/` starts absolute paths. `/ST:4096` gives the name `ST` and the value `4096`. Names are case-insensitive. Under DOS, `/O/E` holds two switches |
+| `;` | Ends the command line. Missing fields take their default values, and the rest of the line is ignored |
+
+## Defaults
+
+| Tool | Field | Default |
+|---|---|---|
+| BC16 | source | extension `.BAS` added if none |
+| BC16 | object | source name with `.OBJ` |
+| LINK16 | objs | extension `.OBJ` added if none |
+| LINK16 | exe | first object name with `.EXE` |
+| LINK16 | libs | extension `.LIB` added if none |
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success (or `/?`) |
+| 1 | No input given (usage is printed) |
+| 2 | Fatal error |
+
+QBX's `BC` and `LINK` prompt for missing fields interactively. BC16 and LINK16 do not do this yet.
+
+The parser (`src/common/cmdline.*`) uses fixed-size buffers only: 512 characters, 8 fields, 32 items per field and 32 switches.
