@@ -12,14 +12,14 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on any numeric variable |
 | `PRINT`, `LPRINT`, `WRITE` (with `;`, `,`, `TAB`, `SPC`), `PRINT [#n,] USING`, `LPRINT USING` | ✅ | |
 | `END`, `STOP`, `SYSTEM`, `CLS`, `LOCATE`, `COLOR`, `BEEP`, `SWAP` | ✅ | |
-| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: `SEG` parameters in procedures of the module |
+| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: `SEG` parameters in procedures of the module, `CALLS` |
 | `DEF FN` (single-line and block, `EXIT DEF`) | ✅ | |
-| `TYPE ... END TYPE` (user-defined types) | ✅ | Elements of every type, record assignment, arrays of records |
+| `TYPE ... END TYPE` (user-defined types) | ✅ | Elements of every type, record assignment and `SWAP`, arrays of records |
 | Fixed-length strings (`STRING * n`): variables, record elements, arrays, local and `STATIC`, as arguments | ✅ | |
 | Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `OPTION BASE`, `REDIM [PRESERVE]`, `ERASE`, `LBOUND`/`UBOUND`, array parameters) | ✅ | QBX descriptor layout ([[Code Generation]]); up to 8 dimensions, no huge arrays |
 | `INPUT`, `LINE INPUT` (keyboard), `DATA`/`READ`/`RESTORE` | ✅ | |
 | `COMMON [SHARED] [/block/]` | ✅ | Shared with modules compiled by BC |
-| Files: `OPEN` (both forms, `ACCESS`, `LOCK`, `SHARED`, `LEN`), `CLOSE`, `RESET`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `GET`/`PUT` (records, variables), `SEEK`, `LOCK`/`UNLOCK`, `WIDTH`, `IOCTL`, `BLOAD`/`BSAVE`, `EOF`, `LOF`, `LOC`, `SEEK()`, `FREEFILE`, `FILEATTR`, `INPUT$`, `IOCTL$`, `LPOS` | ✅ | `FIELD` too; not yet: `OPEN ... FOR ISAM` |
+| Files: `OPEN` (both forms, `ACCESS`, `LOCK`, `SHARED`, `LEN`), `CLOSE`, `RESET`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `GET`/`PUT` (records, variables), `SEEK`, `LOCK`/`UNLOCK`, `WIDTH`, `IOCTL`, `BLOAD`/`BSAVE`, `EOF`, `LOF`, `LOC`, `SEEK()`, `FREEFILE`, `FILEATTR`, `INPUT$`, `IOCTL$`, `LPOS` | ✅ | `FIELD` too |
 | Files and directories: `KILL`, `NAME`, `MKDIR`, `RMDIR`, `CHDIR`, `CHDRIVE`, `FILES`, `DIR$`, `CURDIR$` | ✅ | |
 | Error handling (`ON [LOCAL] ERROR GOTO`, `ON ERROR RESUME NEXT`, `RESUME [0 \| NEXT \| label]`, `ERROR`, `ERR`, `ERL`, `ERDEV`, `ERDEV$`) | ✅ | Switches `/E` and `/X` as in BC ([[Command Line]], [[Code Generation]]) |
 | String functions `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `CHR$`, `ASC`, `STR$`, `HEX$`, `OCT$`, `INSTR`, `UCASE$`, `LCASE$`, `LTRIM$`, `RTRIM$`, `SPACE$`, `STRING$`, `INKEY$` | ✅ | |
@@ -30,7 +30,7 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Sound and devices: `SOUND`, `PLAY` (statement and function), `BEEP`, `STICK`, `STRIG`, `PEN` | ✅ | Sound and devices compared with BC's code, not run by the tests |
 | Events (`/V`, `/W`): `ON KEY/TIMER/COM/PEN/PLAY/STRIG/UEVENT GOSUB`, `KEY(n)`/`TIMER`/`COM(n)`/`PEN`/`PLAY`/`STRIG(n)`/`UEVENT` `ON`/`OFF`/`STOP`, `EVENT ON`/`OFF`, `KEY n, s$`, `KEY ON`/`OFF`/`LIST` | ✅ | `ON SIGNAL` (OS/2) is not supported |
 | Metacommands (`$INCLUDE`, `$DYNAMIC`, `$STATIC`) | ✅ | `$INCLUDE` reads QBX `.BI` files |
-| ISAM | ❓ | |
+| ISAM: `OPEN ... FOR ISAM`, `INSERT`, `UPDATE`, `RETRIEVE`, `DELETE`, `MOVEFIRST`/`MOVELAST`/`MOVENEXT`/`MOVEPREVIOUS`, `SEEKEQ`/`SEEKGE`/`SEEKGT`, `CREATEINDEX`, `DELETEINDEX`, `SETINDEX`, `DELETETABLE`, `BEGINTRANS`, `COMMITTRANS`, `ROLLBACK [ALL]`, `CHECKPOINT`, `BOF`, `GETINDEX$`, `SAVEPOINT`, `TEXTCOMP` | ✅ | Programs run with the `PROISAMD` TSR, as with BC ([[Code Generation]]) |
 
 ## VB6/VB7 extensions (phase 4)
 

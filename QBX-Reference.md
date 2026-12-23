@@ -14,7 +14,7 @@ Copy a full QBX installation (directories `BIN`, `BINB`, `LIB`, `SRC`, `HELP`) t
 tests/qbx/qbxrun.sh [-k] FILE.BAS [BC switches]
 ```
 
-The script compiles `FILE.BAS` with QBX's `BC` (default switch `/O`) and links it with `LINK` inside DOSBox. It runs the program and prints its standard output. If compiling or linking fails, it prints the BC/LINK logs and exits with code 1. With `-k`, the work directory, which holds the `.OBJ` and `.EXE` produced by QBX, is kept so they can be studied.
+The script compiles `FILE.BAS` with QBX's `BC` (default switch `/O`) and links it with `LINK` inside DOSBox. It runs the program and prints its standard output. If compiling or linking fails, it prints the BC/LINK logs and exits with code 1. With `-k`, the work directory, which holds the `.OBJ` and `.EXE` produced by QBX, is kept so they can be studied. A program that opens a file `FOR ISAM` runs with the `PROISAMD` TSR loaded. The runtime finds the TSR through `INT 2Fh`, AX=4700h. `PROISAM`, the reduced TSR, cannot create tables (`Feature unavailable`).
 
 Example of a BC diagnostic, which BASIC-16 should match:
 

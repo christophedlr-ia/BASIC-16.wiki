@@ -26,7 +26,7 @@ Within phase 4, classes are the top priority.
 | 1.10 | Files: `OPEN`, `CLOSE`, `PRINT #`, `WRITE #`, `INPUT #`, `LINE INPUT #`, `GET`/`PUT`, `SEEK`, `EOF`, `LOF`, `LOC`, `FREEFILE`, `KILL`, `NAME`, directories | ✅ Done |
 | 1.11 | Fixed-length strings, `FIELD`/`LSET`/`RSET`, `MID$` statement, `MKI$`/`CVI` and the other conversions, `PRINT USING`, the remaining functions | ✅ Done |
 | 1.12 | Graphics, sound and events: `SCREEN`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `VIEW`, `WINDOW`, `PALETTE`, `PLAY`, `SOUND`, `ON KEY`/`TIMER`/… | ✅ Done |
-| 1.13 | ISAM (PDS 7.1 databases) | Planned |
+| 1.13 | ISAM (PDS 7.1 databases): `OPEN ... FOR ISAM`, records, indexes, seeks, transactions | ✅ Done |
 | 1.14 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points (see [[QBX Reference]], [[Code Generation]]) | Planned |
 | 1.15 | LINK16 v0: OMF reading, segments and groups, fixups, MZ `.EXE` writing | Planned |
 

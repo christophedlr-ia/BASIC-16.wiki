@@ -65,6 +65,8 @@ With a `.QBM` or `.QBP`, `NAME.out` comes from the same program built with BC al
 
 Each new code generation feature comes with such a program.
 
+A program that opens a file `FOR ISAM` runs with the `PROISAMD` TSR loaded before it and removed after it (`PROISAMD /D`). The same applies in `qbxrun.sh` and `cgrun.sh`: ISAM is not linked into the program.
+
 `tests/cg/cgrun.sh [-k] FILE.BAS...` compiles, links and runs any programs the same way and prints their output. See [[Code Generation]] for how to disassemble what BC or BC16 wrote.
 
 ### QBX samples

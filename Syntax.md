@@ -55,11 +55,21 @@ Precedence, from lowest to highest. **All of them were checked with BC:**
 
 ## Supported statements (parsing)
 
-Assignment and `LET`, `PRINT`, `LPRINT`, `INPUT`, `LINE INPUT`, `DATA`, `READ`, `RESTORE`, `IF`/`ELSEIF`/`ELSE`/`END IF`, `FOR`/`NEXT`, `DO`/`LOOP` (`WHILE`/`UNTIL` at either end), `WHILE`/`WEND`, `SELECT CASE`/`CASE`/`END SELECT`, `GOTO`, `GOSUB`, `RETURN [label]`, `ON n GOTO|GOSUB`, `EXIT FOR|DO|SUB|FUNCTION|DEF`, `ON [LOCAL] ERROR GOTO label|0`, `ON [LOCAL] ERROR RESUME NEXT`, `RESUME [0|NEXT|label]`, `END`, `DIM`/`REDIM` (`SHARED`, `PRESERVE`, bounds `a TO b`, `AS type`, `STRING * n`), `CONST`, `DEFINT`/`DEFLNG`/`DEFSNG`/`DEFDBL`/`DEFSTR`/`DEFCUR`, `SHARED`, `STATIC`, `COMMON [SHARED] [/block/]`, `TYPE`/`END TYPE`, `SUB`, `FUNCTION`, `DECLARE` (`CDECL`, `ALIAS`), `CALL`, `DEF FN` (single-line and block), `DEF SEG`, `OPTION BASE`, `OPEN`, `GET`, `PUT`, `LOCK`, `UNLOCK`, `NAME`, `WRITE`, `MID$`, `LSET`, `RSET`, `FIELD`, metacommands `$INCLUDE`, `$DYNAMIC`, `$STATIC`.
+Assignment and `LET`, `PRINT`, `LPRINT`, `INPUT`, `LINE INPUT`, `DATA`, `READ`, `RESTORE`, `IF`/`ELSEIF`/`ELSE`/`END IF`, `FOR`/`NEXT`, `DO`/`LOOP` (`WHILE`/`UNTIL` at either end), `WHILE`/`WEND`, `SELECT CASE`/`CASE`/`END SELECT`, `GOTO`, `GOSUB`, `RETURN [label]`, `ON n GOTO|GOSUB`, `EXIT FOR|DO|SUB|FUNCTION|DEF`, `ON [LOCAL] ERROR GOTO label|0`, `ON [LOCAL] ERROR RESUME NEXT`, `RESUME [0|NEXT|label]`, `END`, `DIM`/`REDIM` (`SHARED`, `PRESERVE`, bounds `a TO b`, `AS type`, `STRING * n`), `CONST`, `DEFINT`/`DEFLNG`/`DEFSNG`/`DEFDBL`/`DEFSTR`/`DEFCUR`, `SHARED`, `STATIC`, `COMMON [SHARED] [/block/]`, `TYPE`/`END TYPE`, `SUB`, `FUNCTION`, `DECLARE` (`CDECL`, `ALIAS`), `CALL`, `DEF FN` (single-line and block), `DEF SEG`, `OPTION BASE`, `OPEN`, `GET`, `PUT`, `LOCK`, `UNLOCK`, `NAME`, `WRITE`, `MID$`, `LSET`, `RSET`, `FIELD`, `OPEN ... FOR ISAM`, the ISAM statements (`INSERT`, `UPDATE`, `RETRIEVE`, `DELETE`, `MOVEFIRST`/`MOVELAST`/`MOVENEXT`/`MOVEPREVIOUS`, `SEEKEQ`/`SEEKGE`/`SEEKGT`, `CREATEINDEX`, `DELETEINDEX`, `SETINDEX`, `DELETETABLE`, `BEGINTRANS`, `COMMITTRANS`, `ROLLBACK [ALL]`, `CHECKPOINT`), metacommands `$INCLUDE`, `$DYNAMIC`, `$STATIC`.
 
 Statements with a plain argument list: `BEEP`, `BLOAD`, `BSAVE`, `CHAIN`, `CHDIR`, `CHDRIVE`, `CLEAR`, `CLOSE`, `CLS`, `COLOR`, `DRAW`, `ENVIRON`, `ERASE`, `ERROR`, `FILES`, `KILL`, `LOCATE`, `MKDIR`, `OUT`, `PCOPY`, `POKE`, `RANDOMIZE`, `RESET`, `RMDIR`, `RUN`, `SCREEN`, `SEEK`, `SHELL`, `SLEEP`, `SOUND`, `STACK`, `STOP`, `SWAP`, `SYSTEM`, `TROFF`, `TRON`, `WAIT`, `WIDTH`, `IOCTL`. Omitted arguments are kept (`COLOR , 2`).
 
-**Not parsed yet** ([[Roadmap]] step 1.13, message `Statement not supported yet by BASIC-16`). By number of uses in the QBX samples: the ISAM statements (`RETRIEVE`, `SEEKEQ`, `SETINDEX`, `MOVENEXT`, …, and `OPEN ... FOR ISAM`), and `ON SIGNAL`.
+**ISAM syntax** (as BC 7.1):
+
+- `OPEN db$ FOR ISAM type table$ AS [#]n` takes no `ACCESS`, lock or `LEN` clause (`Syntax error`).
+- `INSERT`, `UPDATE` and `RETRIEVE [#]n, record` take one variable.
+- `SEEKxx [#]n, key {, key}` takes at least one key.
+- `CREATEINDEX [#]n, name$, unique, column$ {, column$}` takes at least one column.
+- A missing argument gives `Comma missing`.
+- `ALL` in `ROLLBACK ALL` is not a reserved word: it is an identifier spelled `ALL`.
+- A function without arguments (`FREEFILE`, `SAVEPOINT`, `TIMER`, `INKEY$`, `ERR`, …) takes no parentheses. `FREEFILE()` gives `Syntax error` at the `(`.
+
+**Not parsed yet** (message `Statement not supported yet by BASIC-16`): `CALLS` and `ON SIGNAL` (OS/2).
 
 ## $INCLUDE
 

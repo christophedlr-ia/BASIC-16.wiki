@@ -384,6 +384,48 @@ With `/V` or `/W`, `GOSUB` and `RETURN` go through the runtime (`B$GOSA`, `B$RET
 | `KEY ON`, `KEY OFF`, `KEY LIST`, `KEY n, s$` | `B$KFUN(1 / 0 / 2)`, `B$KMAP(n, s$)` |
 | `STRIG ON`, `STRIG OFF` | nothing (the old form) |
 
+## ISAM
+
+As observed in BC 7.1 output. The ISAM calls take file numbers as INTEGERs, strings as descriptors and records as a far address followed by the record size.
+
+`OPEN db$ FOR ISAM type table$ AS n` is `B$IOPN(db$, table$, n, 0, far address of a TYPE description)`. The runtime does not read the 0. BC writes the description in BC_CN, once per `OPEN`, so two `OPEN`s of the same TYPE write two descriptions. Its layout:
+
+- a word: the number of elements;
+- for each element:
+  - a code byte: 3 INTEGER, 4 LONG, 5 DOUBLE, 7 CURRENCY, 0Ch `STRING * n`, 0Dh nested TYPE;
+  - for a `STRING * n` or a nested TYPE, a word: `n`, or the size of the TYPE;
+  - the element name, in upper case, ended by a NUL;
+- a pad byte, if needed, to make the size even.
+
+The elements of a nested TYPE are not described. BC places all the descriptions at the start of BC_CN, before the string constants of earlier statements. BASIC-16 writes each one when it compiles its `OPEN`. The bytes are the same.
+
+| Use | Code |
+|---|---|
+| `INSERT n, r`, `UPDATE n, r`, `RETRIEVE n, r` | `B$SINS`, `B$SUPD`, `B$SRET` (n, far address of r, size of r) |
+| `DELETE n` | `B$SDEL(n)` |
+| `MOVEFIRST`, `MOVELAST`, `MOVENEXT`, `MOVEPREVIOUS n` | `B$SMOV(n, 0 / 4 / 8 / 0Ch)` |
+| `SEEKEQ`, `SEEKGE`, `SEEKGT n, key, ...` | `B$ISEK(n, keys, byte count of the keys, 0 / 4 / 8)` (see below) |
+| `CREATEINDEX n, i$, unique, col$, ...` | `B$SIND(n, i$, unique, col$..., number of columns)` |
+| `DELETEINDEX n, i$`, `SETINDEX n [, i$]` | `B$SDIN(n, i$)`, `B$SSIN(n, i$ or 0)` |
+| `DELETETABLE db$, table$` | `B$SDTB(db$, table$)` |
+| `BEGINTRANS`, `COMMITTRANS`, `CHECKPOINT` | `B$SBTR`, `B$SCTR`, `B$SCHK` |
+| `ROLLBACK [sp]`, `ROLLBACK ALL` | `B$SROL(sp or 0)`, `B$SRLA` |
+| `BOF(n)`, `GETINDEX$(n)`, `SAVEPOINT`, `TEXTCOMP(a$, b$)` | `B$FBOF(n)` (INTEGER), `B$FIND(n)` (string descriptor), `B$FSAV` (INTEGER), `B$TCMP(a$, b$)` (INTEGER) |
+
+`EOF`, `LOF`, `FILEATTR` and `CLOSE` are the file routines (`B$FEOF`, `B$FLOF`, ...). In `B$ISEK`, each key is pushed as a type code followed by its value:
+
+- FFFFh, then the string descriptor; a `STRING * n` goes through `B$LDFS`;
+- 3, then an INTEGER;
+- 4, then a LONG;
+- 5, then a DOUBLE (a SINGLE key is converted to DOUBLE);
+- 7, then a CURRENCY.
+
+The byte count covers these codes and values: 4 for a string or an INTEGER, 6 for a LONG, 10 for a DOUBLE or a CURRENCY.
+
+ISAM is not linked into the program. The program needs the `PROISAMD` TSR, which the test scripts load ([[Building and Testing]]). `PROISAM`, the reduced TSR, cannot create tables: an `OPEN` then gives `Feature unavailable`.
+
+`SWAP` of two records is `B$SWPN(far a, size, far b, size)`, the routine also used for fixed-length strings.
+
 ## Error handling
 
 As observed in BC 7.1 output with `/E` and `/X`:
@@ -409,10 +451,9 @@ The statement table follows the code of the module (after `B$CENP`). It is a lis
 
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
 
-- `SEG` parameters of procedures defined in the module;
+- `SEG` parameters of procedures defined in the module, and `CALLS`;
 - `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
-- `OPEN ... FOR ISAM` and the other ISAM statements;
 - `ON SIGNAL` (OS/2).
 
 See the [[Roadmap]] for when they come.

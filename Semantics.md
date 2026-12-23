@@ -127,9 +127,19 @@ As BC 7.1 does: coordinates, colors and the other graphics arguments are numbers
 
 `ON event GOSUB` and the `KEY(n)`, `COM(n)` and `STRIG(n)` statements need `/V` or `/W` (`ON event without /V or /W on command line`), and so does `EVENT ON` (`EVENT ON without /v or /w on command line`, in lower case as BC writes it); `TIMER`, `PEN`, `PLAY`, `UEVENT ON`/`OFF`/`STOP` and `EVENT OFF` do not. The label of `ON event GOSUB` is one of the module level, also from a procedure.
 
+## ISAM
+
+As BC 7.1 does:
+
+- **`OPEN ... FOR ISAM`:** the database and table names are strings (`String expression required`). The type must be a TYPE (`TYPE not defined`, also for a variable's name). BC rejects a TYPE with a SINGLE element, or with an element name longer than 30 characters: `Type not valid for ISAM open`, placed at the end of the statement. The elements of a nested TYPE are not checked.
+- **`INSERT`, `UPDATE`, `RETRIEVE`:** they take a record variable, element or array element (`Record variable required`). `INSERT "a", x` reports both errors: `Type mismatch`, then `Record variable required`.
+- **`SEEKxx`:** a key is a number or a string. A record gives `Typed variable not allowed in expression`.
+- **Index, column and table names** are strings.
+- **Function types:** `BOF`, `SAVEPOINT` and `TEXTCOMP` are INTEGERs, `GETINDEX$` is a string.
+
 ## Strings
 
-As BC 7.1 does: `MID$(v, …) =` needs a string variable (`String variable required`), and its position and length are numbers. `LSET`/`RSET` assign a string to a string variable (fixed-length or not), or any record to a record; anything else gives `Record/String assignment required`, and a number assigned gives `String expression required`. `FIELD` variables must be variable-length strings (`Variable-length string required`). `SWAP` accepts any two strings: fixed-length ones of different lengths, or a fixed-length and a variable-length one. `DATE$ = x` and `TIME$ = x` take a string, `ERR = n` a number. `TRON` and `TROFF` give the warning `Statement Ignored`. `RUN line` needs a defined line number.
+As BC 7.1 does: `MID$(v, …) =` needs a string variable (`String variable required`), and its position and length are numbers. `LSET`/`RSET` assign a string to a string variable (fixed-length or not), or any record to a record; anything else gives `Record/String assignment required`, and a number assigned gives `String expression required`. `FIELD` variables must be variable-length strings (`Variable-length string required`). `SWAP` accepts any two strings: fixed-length ones of different lengths, or a fixed-length and a variable-length one. It also accepts two records of the same TYPE (else `Type mismatch`). `DATE$ = x` and `TIME$ = x` take a string, `ERR = n` a number. `TRON` and `TROFF` give the warning `Statement Ignored`. `RUN line` needs a defined line number.
 
 ## Known differences from BC
 
