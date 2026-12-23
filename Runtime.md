@@ -2,9 +2,10 @@
 
 > **Status: v0 implemented** (step 1.14, `src/rt/`, built as `build/rt/B16RT.LIB`), being completed in step 1.16. Implemented:
 > * the INTEGER, LONG and STRING subset: `PRINT`, strings and their functions, procedures and `DEF FN`, dynamic arrays, `DATA`/`READ`/`RESTORE`, `INPUT`/`LINE INPUT`, `COMMON`, `CLS`/`LOCATE`/`COLOR`/`BEEP`, fatal run-time errors;
-> * SINGLE, DOUBLE and CURRENCY (1.16a): the emulator interrupts, conversions, comparisons, math functions, `PRINT`, `STR$`, `VAL`, `READ`/`INPUT`, `RND`/`RANDOMIZE`, `TIMER`.
+> * SINGLE, DOUBLE and CURRENCY (1.16a): the emulator interrupts, conversions, comparisons, math functions, `PRINT`, `STR$`, `VAL`, `READ`/`INPUT`, `RND`/`RANDOMIZE`, `TIMER`;
+> * error trapping (1.16c): `ON [LOCAL] ERROR`, `RESUME`, `ERROR`, `ERR`/`ERL`/`ERDEV`, and GOSUB/RETURN for modules compiled with `/E`, `/X`, `/V` or `/W`.
 >
-> Error trapping, files and the other statements still need the QBX runtime (see [[Roadmap]]).
+> Files and the other statements still need the QBX runtime (see [[Roadmap]]).
 
 BASIC-16 has its own runtime library, compatible with QBX's (see [[QBX Reference]]): the same entry points (`B$...`), the same data layouts (string and array descriptors, module header, procedure frames) and the same calling convention. Objects compiled by BC16 **and by BC 7.1** link with it. Nothing in it comes from QBX: it is written from the behavior observed in BC's objects and programs (the observations are on this page and in [[Code Generation]]).
 
@@ -47,7 +48,7 @@ This is the layout BC's code relies on. It was observed in what BC's procedures 
 
 | | |
 |---|---|
-| `B$ENRA` (CX = size of the locals) | `push bp; mov bp, sp`, then below BP: `[bp-2]` the previous frame, `[bp-4]` SI, `[bp-6]` DI, `[bp-8]` CX, `[bp-0Ah]`…`[bp-12h]` zero (error and GOSUB state), then the locals, cleared |
+| `B$ENRA` (CX = size of the locals) | `push bp; mov bp, sp`, then below BP: `[bp-2]` the previous frame, `[bp-4]` SI, `[bp-6]` DI, `[bp-8]` CX, `[bp-0Ah]`…`[bp-12h]` zero (error and GOSUB state: BASIC-16 keeps the number of GOSUBs at `[bp-0Ah]` and the local error handler at `[bp-0Ch]`), then the locals, cleared |
 | `B$ENSA` | the same, for a `STATIC` procedure: the locals are not cleared |
 | `B$ENFA` | `DEF FN`: the same frame without locals |
 | `B$EXSA` | restores DI, SI, the previous frame and BP, keeps AX and DX, and returns to the procedure (which ends with `RETF n`) |
@@ -104,7 +105,7 @@ Observed with BC 7.1's runtime, output redirected:
 * `CD 3C xx` becomes `9B` + a segment prefix + ESC. Bits 7–6 of xx give the segment (DS, SS, CS, ES), and its low 3 bits the low bits of the ESC opcode;
 * `CD 3D` becomes `9B 90`.
 
-A coprocessor is therefore needed. The runtime uses 387 instructions such as `FSIN`, `FCOS` and `FPTAN` on any argument. Without a coprocessor, the first floating-point instruction stops the program with "Advanced feature unavailable". A software emulator may come later. The coprocessor runs with its state after `FNINIT`: 64-bit precision, round to nearest, exceptions masked. Overflow is checked where the runtime stores a result: `EXP`, `^`, the SINGLE functions, conversions to integers and to CURRENCY. The externals `FIDRQQ`… that BC's objects name are absolute symbols of value 0, and no fixup uses them.
+A coprocessor is therefore needed. The runtime uses 387 instructions such as `FSIN`, `FCOS` and `FPTAN` on any argument. Without a coprocessor, the first floating-point instruction stops the program with "Advanced feature unavailable". A software emulator may come later. The coprocessor runs with its state after `FNINIT`: 64-bit precision, round to nearest, exceptions masked. The externals `FIDRQQ`… that BC's objects name are absolute symbols of value 0, and no fixup uses them.
 
 **Number formatting** (as observed in BC 7.1's output):
 * **Digits.** A SINGLE is written with 7 significant digits and a DOUBLE with **15**, rounded **half up** (12345665! prints `1.234567E+07`), with trailing zeros dropped.
@@ -127,9 +128,29 @@ The digits come from the coprocessor: |x| × 10^(P−1−e) in 80-bit precision 
   * `VAL("1e400")` is an "Overflow", `VAL("1E-400")` is 0.
 * **CURRENCY** values are parsed exactly from their digits and rounded half to even (`READ` of `12.34567` gives 12.3457).
 
+**Infinities and NaNs.** QBX's runtime with a coprocessor (the oracle in DOSBox) does not trap the coprocessor's exceptions. BASIC-16 behaves the same way:
+* **Inline code.** `1 / 0#`, the overflow of a product, or `SQR(-1)` give an infinity or a NaN without an error.
+* **Printing.** These values print as `1.#INF`, `-1.#INF`, `-1.#IND` (the coprocessor's default NaN) and `1.#QNAN` (any other NaN), with `STR$` as well.
+* **Conversions** to INTEGER, LONG and CURRENCY (`CINT`, `CLNG`, `CCUR`, assignments, CURRENCY products) give no Overflow. A value out of range becomes 8000h, 80000000h or 8000…0, the coprocessor's "integer indefinite". BC folds an out-of-range floating-point constant assigned to an INTEGER to −32768 as well.
+* **Additions and subtractions** of CURRENCY values do report an Overflow.
+* **Functions** check only some arguments:
+  * `SIN`, `COS`, `TAN`: an "Illegal function call" for an infinity, a NaN, or |x| ≥ 2^31.
+  * `ATN`: an "Illegal function call" for an infinity or a NaN.
+  * `LOG`: an "Illegal function call" for an argument ≤ 0, an infinity or a NaN.
+  * `EXP`: 0 for a NaN or −∞, "Overflow" for +∞, and +∞ (no error) for a result that is too large.
+  * `SQR`, `ABS`, `INT`, `FIX` and `SGN` pass infinities and NaNs through (`SGN` of a NaN is that NaN).
+* **`x ^ y`:**
+  * **Integer exponent below 2^31** (repeated multiplications):
+    * x ^ 0 is 1;
+    * an infinite or NaN base gives "Overflow", except ∞ ^ −n, which is 0;
+    * 0 ^ −n is an "Illegal function call";
+    * a result that is too large is +∞.
+  * **Larger integer exponents** follow the same rules, except that a result that is too large gives "Overflow".
+  * **Other exponents:** `EXP(y × LOG(x))` with the rules of `EXP` and `LOG`. For example, 2 ^ ∞ gives "Overflow", 1 ^ ∞ gives 0, 0 ^ .5 gives 0, and 0 ^ −.5 and (−8) ^ (1/3) give "Illegal function call".
+
 **CURRENCY arithmetic** is done on the CPU stack, as BC expects:
 * `__aFcyadd` and `__aFcysub` check for signed overflow.
-* `__aFcymul` multiplies exactly (128 bits), divides by 10000 and rounds **half to even** (.0003@ × .5@ = .0002; −.0003@ × 1.5@ = −.0004).
+* `__aFcymul` multiplies exactly (128 bits), divides by 10000 and rounds **half to even** (.0003@ × .5@ = .0002; −.0003@ × 1.5@ = −.0004). Too large a product gives 8000…0, without an error.
 * `CCUR`, `CINT` and `CLNG` of a CURRENCY round half to even as well.
 * `INT`/`FIX` of a CURRENCY are computed on the coprocessor (exact for every CURRENCY value).
 
@@ -142,9 +163,47 @@ The digits come from the coprocessor: |x| × 10^(P−1−e) in 80-bit precision 
 
 All of this matches QBX's values. `TIMER` comes from DOS's time (hundredths of seconds).
 
+## Error trapping
+
+`err.c` and `crt0.asm` implement it. As observed with BC 7.1's runtime:
+
+**Where an error goes.** At an error, the runtime looks for the handler:
+1. **Local handlers.** It walks the procedure frames from the innermost one outward. The first frame with an active local handler (`ON LOCAL ERROR`) takes the error. The error then counts as having happened in the statement of that procedure that was running: the `CALL` of the inner procedure, whose line `ERL` gives.
+2. **Module-level handler.** Without a local handler, the module-level handler (`ON ERROR GOTO`) of the module where the error happened runs, and the error stays where it happened. `RESUME NEXT` then continues inside the failing procedure, and `ERL` is the last line number before it in the source.
+3. **Fatal error.** Without any handler, or for an error inside a handler, the error is fatal.
+
+`ON ERROR RESUME NEXT` (`FFFEh`) goes on with the next statement at once, with `ERR` and `ERL` set.
+
+**Running the handler.**
+* **Frame.** A local handler runs in the frame of its procedure. A module-level handler runs in the frame of the module level.
+* **Stack.** The stack is cut back to the start of the statement of the error: SP is the frame's base, below its locals and its GOSUB return addresses. Any temporaries of the failing statement and any frames of inner procedures are dropped.
+* **Coprocessor.** It is reset (`FNINIT`).
+
+**RESUME.** `RESUME`/`RESUME 0` goes back to the start of the statement of the error, and `RESUME NEXT` to the next statement, in its frame. `RESUME label` goes to the label in the handler's frame, leaving any procedures. All of them set `ERR` and `ERL` back to 0. "RESUME without error" is error 20.
+
+**Statement table.** The statement of an error comes from the module's statement table (see [[Code Generation]]). The error's code address lies between the entry of its statement and the next entry. A module without a table, compiled without `/E` or `/X`, is skipped: the statement that called it is used instead.
+
+**GOSUB.** With `/E`, `/X`, `/V` or `/W`, `GOSUB` calls `B$GOSA`. It pushes the return address on the stack, as a near `CALL` would, and counts it in the frame. `B$RETA` and `B$RELA` check that count: "RETURN without GOSUB" is error 3. `B$EXTS` (`EXIT SUB`/`FUNCTION`/`DEF`) clears it.
+
+**Ending a handler.** `ON ERROR GOTO 0` inside a handler makes the pending error fatal at that point. Reaching the end of the module level inside a handler is "No RESUME" (error 19), while `END` there just ends the program.
+
+**Other statements.** `ERROR n` raises n for 1–255, and "Illegal function call" otherwise. `ERDEV` is 0 and `ERDEV$` is empty for now.
+
 ## Fatal errors
 
-As BC 7.1's runtime does: a new line, then `<message> in module <NAME> at address <segment>:<offset>`, where NAME is padded to 8 characters and the address is that of the BASIC code, then exit code **255**. The address follows the runtime's frames, or is that of the fault for `INT 0`. It differs from QBX's only because the memory layout differs.
+As BC 7.1's runtime does: a new line, then the message, then the exit code **255**.
+
+| Module compiled | Message |
+|---|---|
+| without `/E` or `/X` | `<message> in module <NAME> at address <segment>:<offset>` |
+| with either switch | `<message> in line <n> of module <NAME> at address …`, with the line of the error |
+| with `/E` only, line 0 | `<message> in line No line number in module <NAME> at address …` |
+
+`/X` writes `line 0` instead. NAME is padded to 8 characters.
+
+**The address** is that of the BASIC code. The runtime finds it on the stack: it is the first far return address into a module's code that follows a far `CALL` into the runtime. For `INT 0`, it is the address of the fault. It differs from QBX's only because the memory layout differs.
+
+**Messages.** The runtime has QBX's message texts for every error number QBX names (2–89), kept in the code segment so that they take no room from the string space. Any other number gives "Unprintable error".
 
 ## Tests
 
@@ -152,4 +211,4 @@ As BC 7.1's runtime does: a new line, then `<message> in module <NAME> at addres
 
 ## Entry points of v0
 
-`B$CENP` `B$CEND` `B$CENC` `B$ENRA` `B$ENSA` `B$ENFA` `B$EXSA` `B$EXFA` `B$OGTA` `B$OGSA` · `B$PSI2` `B$PCI2` `B$PEI2` `B$PSI4` `B$PCI4` `B$PEI4` `B$PSSD` `B$PCSD` `B$PESD` `B$PEOS` `B$FTAB` `B$FSPC` · `B$SASS` `B$SACT` `B$SCAT` `B$SCMP` `B$SWSD` `B$STDL` `B$SCPF` `B$FLEN` `B$LEFT` `B$RGHT` `B$FMID` `B$FCHR` `B$FASC` `B$SPAC` `B$STRS` `B$STRI` `B$INS2` `B$INS3` `B$UCAS` `B$LCAS` `B$LTRM` `B$RTRM` `B$STI2` `B$STI4` `B$FHEX` `B$FOCT` `B$LDFS` `B$ASSN` · `B$MUI4` `B$DVI4` `B$RMI4` `B$CPI4` · `B$DDIM` `B$RDIM` `B$RDMP` `B$ERAS` `B$LBND` `B$UBND` · `B$RDI2` `B$RDI4` `B$RDSD` `B$RSTA` `B$RSTB` `B$INPP` `B$LNIN` · `B$SCLS` `B$LOCT` `B$COLR` `B$BEEP` · 1.16a: `B$FCMP` `B$FIL2` `B$FILD` `B$FIS2` `B$FIST` `B$INT4/8` `B$FIX4/8` `B$SGN4/8` `B$SIN4/8` `B$COS4/8` `B$TAN4/8` `B$ATN4/8` `B$EXP4/8` `B$LOG4/8` `B$POW4/8` `B$PSR4` `B$PCR4` `B$PER4` `B$PSR8` `B$PCR8` `B$PER8` `B$PSCY` `B$PCCY` `B$PECY` `B$STR4` `B$STR8` `B$STCY` `B$FVAL` `B$RDR4` `B$RDR8` `B$RDCY` `B$RND0` `B$RND1` `B$RNZP` `B$RNZ0` `B$TIMR` `B$CPCY` `B$CYFP` `B$FPCY` `B$CYI2` `B$CYI4` `B$I2CY` `B$I4CY` `B$INTC` `B$FIXC` `B$SGCY` `__aFcyld(e)` `__aFcyst(e)` `__aFcyadd` `__aFcysub` `__aFcymul` `__aFcychs` `__aFcyabs`, and the data `$AC`, `$DAC`, `b$seg`, `b$EVTFLG`, `B$mpsbps`.
+`B$CENP` `B$CEND` `B$CENC` `B$ENRA` `B$ENSA` `B$ENFA` `B$EXSA` `B$EXFA` `B$OGTA` `B$OGSA` · `B$PSI2` `B$PCI2` `B$PEI2` `B$PSI4` `B$PCI4` `B$PEI4` `B$PSSD` `B$PCSD` `B$PESD` `B$PEOS` `B$FTAB` `B$FSPC` · `B$SASS` `B$SACT` `B$SCAT` `B$SCMP` `B$SWSD` `B$STDL` `B$SCPF` `B$FLEN` `B$LEFT` `B$RGHT` `B$FMID` `B$FCHR` `B$FASC` `B$SPAC` `B$STRS` `B$STRI` `B$INS2` `B$INS3` `B$UCAS` `B$LCAS` `B$LTRM` `B$RTRM` `B$STI2` `B$STI4` `B$FHEX` `B$FOCT` `B$LDFS` `B$ASSN` · `B$MUI4` `B$DVI4` `B$RMI4` `B$CPI4` · `B$DDIM` `B$RDIM` `B$RDMP` `B$ERAS` `B$LBND` `B$UBND` · `B$RDI2` `B$RDI4` `B$RDSD` `B$RSTA` `B$RSTB` `B$INPP` `B$LNIN` · `B$SCLS` `B$LOCT` `B$COLR` `B$BEEP` · 1.16a: `B$FCMP` `B$FIL2` `B$FILD` `B$FIS2` `B$FIST` `B$INT4/8` `B$FIX4/8` `B$SGN4/8` `B$SIN4/8` `B$COS4/8` `B$TAN4/8` `B$ATN4/8` `B$EXP4/8` `B$LOG4/8` `B$POW4/8` `B$PSR4` `B$PCR4` `B$PER4` `B$PSR8` `B$PCR8` `B$PER8` `B$PSCY` `B$PCCY` `B$PECY` `B$STR4` `B$STR8` `B$STCY` `B$FVAL` `B$RDR4` `B$RDR8` `B$RDCY` `B$RND0` `B$RND1` `B$RNZP` `B$RNZ0` `B$TIMR` `B$CPCY` `B$CYFP` `B$FPCY` `B$CYI2` `B$CYI4` `B$I2CY` `B$I4CY` `B$INTC` `B$FIXC` `B$SGCY` `__aFcyld(e)` `__aFcyst(e)` `__aFcyadd` `__aFcysub` `__aFcymul` `__aFcychs` `__aFcyabs` · 1.16c: `B$OEGA` `B$OEGP` `B$RES0` `B$RESN` `B$RESA` `B$SERR` `B$FERR` `B$FERL` `B$ERDV` `B$ERDS` `B$GOSA` `B$RETA` `B$RELA` `B$EXTS`, and the data `$AC`, `$DAC`, `b$seg`, `b$EVTFLG`, `B$mpsbps`.

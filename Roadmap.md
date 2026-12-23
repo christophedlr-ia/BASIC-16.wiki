@@ -30,7 +30,7 @@ Within phase 4, classes are the top priority.
 | 1.13b | QBX gaps: `CALLS`, `SEG` parameters in definitions, `SIGNAL`, BC's error positions, plain-statement argument checks | ✅ Done |
 | 1.14 | Runtime v0 (Open Watcom C + ASM, OMF `.LIB`), QBX-compatible entry points: INTEGER/LONG/STRING subset, procedures, arrays, `DATA`, `INPUT`, fatal errors ([[Runtime]]) | ✅ Done |
 | 1.15 | LINK16 v0: objects and libraries (dictionary, default libraries, weak externals), segments and groups (DOSSEG order, `_edata`/`_end`), fixups, MZ `.EXE` and map file; links with BASIC-16's and QBX's runtimes ([[Linker]]) | ✅ Done |
-| 1.16 | Runtime: the other entry points. **1.16a** ✅ floating point (BC's 8087 emulator interrupts) and currency; then error trapping, files, fixed-length strings and `PRINT USING`, system functions, graphics, sound, events, ISAM | In progress |
+| 1.16 | Runtime: the other entry points. **1.16a** ✅ floating point (BC's 8087 emulator interrupts) and currency; **1.16c** ✅ error trapping; then files, fixed-length strings and `PRINT USING`, system functions, graphics, sound, events, ISAM | In progress |
 
 Each step is tested against the real QBX with differential tests (see [[QBX Reference]]).
 
