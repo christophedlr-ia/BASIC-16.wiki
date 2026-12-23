@@ -11,6 +11,9 @@
 
 Lexer → parser → semantic analysis (symbols, types) → code generation (16-bit x86) → OMF emitter.
 
+* **Lexer** (implemented): works one logical line at a time, in a fixed 1 KB buffer, so its memory use does not grow with the source size. Token text points into that buffer and stays valid until the next line is read. See [[Lexical Rules]].
+* **Diagnostics:** message texts are those of BC 7.1 (`Invalid character`, `Overflow in numeric constant`, …). They are reported with the physical line and column.
+
 ## Design constraints
 
 * The tools must run as **16-bit DOS programs** (Open Watcom `wpp`, large memory model) and fit in conventional memory (640 KB). The compiler should therefore work per procedure or per module, and avoid keeping everything in memory.

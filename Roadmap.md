@@ -14,7 +14,7 @@ Within phase 4, classes are the top priority.
 
 | Step | Content | Status |
 |---|---|---|
-| 1.1 | Lexer: QBX tokens, keywords, type suffixes, line numbers and labels, comments and metacommands | Planned |
+| 1.1 | Lexer: QBX tokens, keywords, type suffixes, line numbers and labels, comments and metacommands ([[Lexical Rules]]) | ✅ Done |
 | 1.2 | Parser and syntax tree (memory-conscious: per procedure) | Planned |
 | 1.3 | Semantic analysis: `DEF`*type*, suffixes, symbols, `SUB`/`FUNCTION` | Planned |
 | 1.4 | OMF writer (plus OMF reader, shared with the linker) | Planned |
