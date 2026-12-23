@@ -170,6 +170,8 @@ Arguments are pushed left to right, then `call far NAME` (an EXTDEF, even for a 
 - `DECLARE ... CDECL`: the name is `_name` in lower case, arguments are pushed **right to left** and the caller removes them (`add sp, n`).
 - `DECLARE ... ALIAS "name"`: that exact external name.
 - A `FUNCTION` returns in AX (integer, string temporary) or DX:AX (long).
+- **`SEG` in a definition** (`SUB S (SEG X AS INTEGER)`) is ignored by BC 7.1: the procedure reads a near pointer and its `RETF` counts 2 bytes for it. A caller that declared the parameter `SEG` still pushes DS and the address, so only the last parameter is read right, and only for data in DGROUP. BASIC-16 reproduces this exactly (BC's own behaviour, also seen with BC alone).
+- **`CALLS name(args)`** is `CALL` with every argument passed by far address (DS, then the address of the variable or of a hidden copy). A non-string element of a dynamic array (with `CALLS` or for a `SEG` parameter) is passed by its real far address, as BC does, with no copy. `CALLS` to a procedure whose parameter is not `SEG` (also `BYVAL`) gives `Parameter type mismatch`.
 
 ### DEF FN
 
@@ -451,10 +453,10 @@ The statement table follows the code of the module (after `B$CENP`). It is a lis
 
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
 
-- `SEG` parameters of procedures defined in the module, and `CALLS`;
 - `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
-- arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
-- `ON SIGNAL` (OS/2).
+- arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record.
+
+`ON SIGNAL` and `SIGNAL(n) ON/OFF/STOP` (OS/2) give BC's own `Feature unavailable` at `SIGNAL`, even without `/V`.
 
 See the [[Roadmap]] for when they come.
 

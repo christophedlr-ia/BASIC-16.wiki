@@ -141,10 +141,13 @@ As BC 7.1 does:
 
 As BC 7.1 does: `MID$(v, …) =` needs a string variable (`String variable required`), and its position and length are numbers. `LSET`/`RSET` assign a string to a string variable (fixed-length or not), or any record to a record; anything else gives `Record/String assignment required`, and a number assigned gives `String expression required`. `FIELD` variables must be variable-length strings (`Variable-length string required`). `SWAP` accepts any two strings: fixed-length ones of different lengths, or a fixed-length and a variable-length one. It also accepts two records of the same TYPE (else `Type mismatch`). `DATE$ = x` and `TIME$ = x` take a string, `ERR = n` a number. `TRON` and `TROFF` give the warning `Statement Ignored`. `RUN line` needs a defined line number.
 
+## Plain statements
+
+The statements with a plain argument list are checked as BC 7.1 does. `CLEAR`, `CLS`, `COLOR`, `LOCATE`, `RANDOMIZE` take numbers (`Type mismatch`), `DRAW`, `PLAY`, `CHDIR`, `IOCTL`... strings (`String expression required`). Too many arguments give `Syntax error` at the comma before the extra one (`CLS 1, 2`, `BEEP 1` at the `1`). For `COLOR` (3), `LOCATE` (5) and `SCREEN` (4), whose arguments are all optional, the error is at the comma after the last allowed one when that one is empty, else at the token after the comma. A missing required argument gives `Comma missing` after the last one given (`WIDTH "a"`).
+
 ## Known differences from BC
 
-* **Message positions.** BC16 places its caret at the start of the faulty expression. BC places it at the end of the token. Some errors that BC reports at the end of the file (`Math overflow`, `Subprogram error` for a backward jump) are reported by BC16 at their line.
+* **Message positions.** As BC does, a `Type mismatch`, `String expression required` or `Typed variable not allowed` is reported at the token after the faulty expression (`X% = "a"` at the end of the line, `LEFT$("a", "b")` at the `)`), and `Wrong number of dimensions` / `Argument-count mismatch` at the `)`. BC is not uniform (`SWAP x, n%` is at `n%`), and it sometimes reports an error twice where BC16 reports it once (`PRINT (1 + "a") * 2`). Some errors that BC reports at the end of the file (`Math overflow`, `Subprogram error` for a backward jump) are reported by BC16 at their line.
 * **Not checked yet:**
-  * the arguments of the statements with a plain argument list (`COLOR`, `LOCATE`, …);
   * static array bounds against the 64 KB limit;
   * arrays inside TYPE (a PDS 7.1 extension).

@@ -69,7 +69,7 @@ Statements with a plain argument list: `BEEP`, `BLOAD`, `BSAVE`, `CHAIN`, `CHDIR
 - `ALL` in `ROLLBACK ALL` is not a reserved word: it is an identifier spelled `ALL`.
 - A function without arguments (`FREEFILE`, `SAVEPOINT`, `TIMER`, `INKEY$`, `ERR`, …) takes no parentheses. `FREEFILE()` gives `Syntax error` at the `(`.
 
-**Not parsed yet** (message `Statement not supported yet by BASIC-16`): `CALLS` and `ON SIGNAL` (OS/2).
+`CALLS name(args)` has the syntax of `CALL`, but `CALLS X()` and a whole array (`CALLS X(a())`) give `Syntax error` at the `)`. `ON SIGNAL` and `SIGNAL(n)` (OS/2) give `Feature unavailable` at `SIGNAL`, as BC for DOS does. Every QBX statement is parsed.
 
 ## $INCLUDE
 

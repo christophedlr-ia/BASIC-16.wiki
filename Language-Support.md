@@ -12,7 +12,7 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on any numeric variable |
 | `PRINT`, `LPRINT`, `WRITE` (with `;`, `,`, `TAB`, `SPC`), `PRINT [#n,] USING`, `LPRINT USING` | ✅ | |
 | `END`, `STOP`, `SYSTEM`, `CLS`, `LOCATE`, `COLOR`, `BEEP`, `SWAP` | ✅ | |
-| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: `SEG` parameters in procedures of the module, `CALLS` |
+| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); `CALLS`; `SEG` in a definition is ignored, as BC does |
 | `DEF FN` (single-line and block, `EXIT DEF`) | ✅ | |
 | `TYPE ... END TYPE` (user-defined types) | ✅ | Elements of every type, record assignment and `SWAP`, arrays of records |
 | Fixed-length strings (`STRING * n`): variables, record elements, arrays, local and `STATIC`, as arguments | ✅ | |
@@ -28,7 +28,7 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | System: `DATE$`, `TIME$` (functions and statements), `COMMAND$`, `CSRLIN`, `POS`, `ENVIRON$`, `ENVIRON`, `FRE`, `SETMEM`, `STACK`, `DEF SEG`, `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `VARPTR`, `VARSEG`, `VARPTR$`, `SADD`, `SSEG`, `SSEGADD`, `ERR =`, `CLEAR`, `RUN`, `CHAIN`, `SHELL`, `SLEEP`, `TRON`/`TROFF` (ignored, as BC) | ✅ | `CHAIN`, `RUN`, `SHELL`, `INP`/`OUT`/`WAIT` and `SLEEP` checked against BC's code, not run by the tests |
 | Graphics: `SCREEN` (statement and function), `PSET`, `PRESET`, `LINE` (`B`, `BF`, style), `CIRCLE` (arcs, aspect), `PAINT` (colors and tiles), `VIEW`, `VIEW PRINT`, `WINDOW`, `PALETTE`, `PALETTE USING`, `GET`/`PUT` with coordinates (all actions), `DRAW`, `PCOPY`, `POINT`, `PMAP` | ✅ | Checked by reading pixels back with `POINT` |
 | Sound and devices: `SOUND`, `PLAY` (statement and function), `BEEP`, `STICK`, `STRIG`, `PEN` | ✅ | Sound and devices compared with BC's code, not run by the tests |
-| Events (`/V`, `/W`): `ON KEY/TIMER/COM/PEN/PLAY/STRIG/UEVENT GOSUB`, `KEY(n)`/`TIMER`/`COM(n)`/`PEN`/`PLAY`/`STRIG(n)`/`UEVENT` `ON`/`OFF`/`STOP`, `EVENT ON`/`OFF`, `KEY n, s$`, `KEY ON`/`OFF`/`LIST` | ✅ | `ON SIGNAL` (OS/2) is not supported |
+| Events (`/V`, `/W`): `ON KEY/TIMER/COM/PEN/PLAY/STRIG/UEVENT GOSUB`, `KEY(n)`/`TIMER`/`COM(n)`/`PEN`/`PLAY`/`STRIG(n)`/`UEVENT` `ON`/`OFF`/`STOP`, `EVENT ON`/`OFF`, `KEY n, s$`, `KEY ON`/`OFF`/`LIST` | ✅ | `ON SIGNAL` (OS/2): `Feature unavailable`, as BC for DOS |
 | Metacommands (`$INCLUDE`, `$DYNAMIC`, `$STATIC`) | ✅ | `$INCLUDE` reads QBX `.BI` files |
 | ISAM: `OPEN ... FOR ISAM`, `INSERT`, `UPDATE`, `RETRIEVE`, `DELETE`, `MOVEFIRST`/`MOVELAST`/`MOVENEXT`/`MOVEPREVIOUS`, `SEEKEQ`/`SEEKGE`/`SEEKGT`, `CREATEINDEX`, `DELETEINDEX`, `SETINDEX`, `DELETETABLE`, `BEGINTRANS`, `COMMITTRANS`, `ROLLBACK [ALL]`, `CHECKPOINT`, `BOF`, `GETINDEX$`, `SAVEPOINT`, `TEXTCOMP` | ✅ | Programs run with the `PROISAMD` TSR, as with BC ([[Code Generation]]) |
 
