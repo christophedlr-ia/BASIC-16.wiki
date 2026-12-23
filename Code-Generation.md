@@ -236,12 +236,30 @@ Its size is 14 + 4 × dimensions bytes. In COMMON, an array whose dimensions are
 - Variables follow each other in declaration order, word-aligned; a string takes its 4-byte descriptor. A static array already dimensioned has its data placed there; any other array is dynamic and its descriptor is placed there (see above).
 - `tests/cg/XMODA.BAS` and `XMODB.BAS` link BC16 and BC modules that share COMMON and pass arrays to each other.
 
+## Floating point and currency
+
+As observed in BC 7.1 /O output, with the default emulator library (`BCL71ENR.LIB`).
+
+- **8087 instructions as emulator interrupts.** BC writes `INT 34h` to `INT 3Bh` in place of the ESC opcodes D8h to DFh (followed by the usual ModR/M byte), `INT 3Ch` for an ESC with an `ES:` override (the opcode byte follows: `CD 3C DD 07` is `fld qword es:[bx]`), and `INT 3Dh` for `FWAIT`. The runtime handles these interrupts. There are no fixups on them: the module only declares the external `FIDRQQ`, which pulls the emulator into the link.
+- **SINGLE and DOUBLE values are in ST0.** The left operand is loaded (`FLD`, `FILD` for an INTEGER or LONG variable). A constant or variable right operand is used from memory (`FADD dword [x]`, `FIMUL word [i]`…), anything else is computed and then combined with `FADDP`/`FSUBP`/`FMULP`/`FDIVP st(1)`. When only the left operand is simple, the right one is computed first and the left one applied from memory with `FSUBR`/`FDIVR`, so long chains fit in the 8 registers. Constants go to BC_CN as 4- or 8-byte values. An `FWAIT` follows each store to memory and precedes runtime calls.
+- **Stores:** `FSTP` to a SINGLE or DOUBLE variable, `FISTP` (rounded to even) to an INTEGER or LONG one. A constant is stored with `mov word` immediates.
+- **CURRENCY** (a 64-bit integer, 10000 times the value) is computed **on the CPU stack** by runtime helpers: `__aFcyld` pushes the 8 bytes at DS:BX (`__aFcylde`: ES:BX), `__aFcyst` pops them into DS:BX (`__aFcyste`), `__aFcyadd`, `__aFcysub`, `__aFcymul`, `__aFcychs`, `__aFcyabs` combine the top values. `B$CYFP` turns ST0 into a CURRENCY on the stack, `B$FPCY` the reverse. `/` and `^` work on DOUBLEs.
+- **Comparisons:** `B$FCMP` compares ST0 (the left operand, loaded last) with ST1, pops both and sets the flags of an unsigned comparison (`JB`, `JA`…). `B$CPCY` compares two CURRENCY values on the stack, with signed flags.
+- **Conversions:** `B$FIL2` (AX to ST0), `B$FILD` (DX:AX), `B$FIS2` (ST0 to AX, rounded), `B$FIST` (to DX:AX); `B$CYI2`, `B$CYI4` (AX, DX:AX to CURRENCY), `B$I2CY`, `B$I4CY` (the reverse).
+- **Functions:** `ABS` is `FABS`, `SQR` is `FSQRT`. `SIN`, `COS`, `TAN`, `ATN`, `EXP`, `LOG`, `SGN`, `INT`, `FIX` and `^` call `B$xxx4` or `B$xxx8` on ST0 (`B$POW4`: ST0 = base, ST1 = exponent); CURRENCY ones are `B$SGCY`, `B$INTC`, `B$FIXC`. `RND` (`B$RND0`, `B$RND1(single)`), `TIMER` (`B$TIMR`) and `VAL` (`B$FVAL(string)`, a DOUBLE) return the address of their result in AX. `STR$` is `B$STR4`, `B$STR8`, `B$STCY`, and `RANDOMIZE x` is `B$RNZP(x as a DOUBLE)` (`B$RNZ0` asks for the seed).
+- **PRINT** pushes the value (2 or 4 words, high word first) and calls `B$PxR4`, `B$PxR8` or `B$PxCY`; `READ` and `INPUT` use `B$RDR4`, `B$RDR8`, `B$RDCY`.
+- **Arguments:** by reference as usual. `BYVAL` pushes the 4 or 8 bytes of the value (`sub sp, n; mov bx, sp; fstp [bx]` for an expression).
+- **A SINGLE, DOUBLE or CURRENCY FUNCTION** receives the address of its result as a hidden last argument (at `[bp+6]`, the parameters start at `[bp+8]`). Assigning to the function's name writes there, and the function returns that address in AX. A DEF FN returns a SINGLE or DOUBLE in ST0, and a CURRENCY one in its static result variable.
+- **Calls are made before the expression that uses them.** BC calls every FUNCTION and DEF FN of an expression first, and keeps their results in hidden variables. The FPU stack is therefore empty during a call, and BASIC-16 does the same.
+- **`FOR` with a SINGLE, DOUBLE or CURRENCY variable** follows the integer layout. The start value stays in ST0 (or on the CPU stack) until the test, which stores it. A non-constant step is tested against 0 at run time.
+
 ## Not supported yet
 
 The generator reports these as *Not supported yet by the BASIC-16 code generator* and writes no object:
 
-- SINGLE, DOUBLE and CURRENCY arithmetic and variables. Constants of these types can be printed and assigned to integers.
-- `SEG` parameters of procedures defined in the module, `BYVAL` of SINGLE/DOUBLE/CURRENCY;
+- `SEG` parameters of procedures defined in the module;
+- `PRINT USING`, `MKS$`/`CVS` and the other conversions between numbers and strings of bytes;
+- `CDECL` functions returning SINGLE, DOUBLE or CURRENCY;
 - arrays of more than 8 dimensions, huge arrays (over 64 KB), an element of a dynamic array of records passed as a whole record;
 - files (`OPEN`, `INPUT #`, `PRINT #`…);
 - fixed-length strings;

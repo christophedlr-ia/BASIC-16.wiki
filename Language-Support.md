@@ -6,12 +6,13 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 
 | Feature | Status | Notes |
 |---|---|---|
-| Core syntax (variables, type suffixes `% & ! # $ @`, `DIM`, `CONST`, labels/line numbers) | 🚧 | Parsed and checked ([[Syntax]], [[Semantics]]). Code for INTEGER, LONG and STRING ([[Code Generation]]); SINGLE, DOUBLE, CURRENCY (`@`, PDS 7.1) and fixed-length strings: no code yet |
+| Core syntax (variables, type suffixes `% & ! # $ @`, `DIM`, `CONST`, labels/line numbers) | 🚧 | Parsed and checked ([[Syntax]], [[Semantics]]). Code for INTEGER, LONG, SINGLE, DOUBLE, CURRENCY (`@`, PDS 7.1) and STRING ([[Code Generation]]); fixed-length strings: no code yet |
 | Integer and long arithmetic, logical and relational operators, string concatenation and comparison | ✅ | |
-| Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on INTEGER and LONG variables |
+| SINGLE, DOUBLE and CURRENCY arithmetic, math functions (`SQR`, `SIN`, `COS`, `TAN`, `ATN`, `EXP`, `LOG`, `ABS`, `SGN`, `INT`, `FIX`, `RND`, `RANDOMIZE`, `TIMER`, `VAL`, `CINT`, `CLNG`, `CSNG`, `CDBL`, `CCUR`, `STR$`) | ✅ | BC's 8087 emulator conventions ([[Code Generation]]) |
+| Control flow (`IF`, `SELECT CASE`, `FOR`, `DO/LOOP`, `WHILE/WEND`, `GOTO`, `GOSUB`, `ON`…`GOTO`/`GOSUB`, `EXIT FOR`/`DO`) | ✅ | `FOR` on any numeric variable |
 | `PRINT`, `LPRINT` (with `;`, `,`, `TAB`, `SPC`) | ✅ | No `USING`, no files yet |
 | `END`, `STOP`, `SYSTEM`, `CLS`, `LOCATE`, `COLOR`, `BEEP`, `SWAP` | ✅ | |
-| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: array parameters, `SEG` parameters in procedures of the module |
+| `SUB` / `FUNCTION`, `CALL`, `DECLARE` (`CDECL`, `ALIAS`), `BYVAL`, `SEG`, `STATIC`, `SHARED`, recursion | ✅ | BC's calling convention ([[Code Generation]]); not yet: `SEG` parameters in procedures of the module |
 | `DEF FN` (single-line and block, `EXIT DEF`) | ✅ | |
 | `TYPE ... END TYPE` (user-defined types) | 🚧 | Parsed and checked (sizes, elements); code for INTEGER/LONG elements of record variables |
 | Arrays (static/dynamic, `$STATIC`/`$DYNAMIC`, `OPTION BASE`, `REDIM [PRESERVE]`, `ERASE`, `LBOUND`/`UBOUND`, array parameters) | ✅ | QBX descriptor layout ([[Code Generation]]); up to 8 dimensions, no huge arrays |

@@ -36,12 +36,14 @@ Checked by storing the results into a DOUBLE variable. For example, `Y& = 167772
 
 | Operators | Result |
 |---|---|
-| `+` `-` `*` | the wider type: INTEGER < LONG < SINGLE < DOUBLE. **LONG with SINGLE gives DOUBLE.** CURRENCY with INTEGER or LONG gives CURRENCY, and CURRENCY with SINGLE or DOUBLE gives DOUBLE. `+` also joins two strings |
+| `+` `-` `*` | the wider type: INTEGER < LONG < SINGLE < DOUBLE. **LONG with SINGLE gives DOUBLE.** For `*`, CURRENCY with INTEGER or LONG gives CURRENCY, and CURRENCY with SINGLE or DOUBLE gives DOUBLE. **For `+` and `-`, CURRENCY wins over everything**: the floating-point operand is converted to CURRENCY first (`Y@ = 1 / 3: A! = 1 / 3: PRINT Y@ + A!` prints .6666, `Y@ * A!` prints .111100003311038). `+` also joins two strings |
 | `/` `^` | SINGLE if both operands are INTEGER or SINGLE, otherwise DOUBLE (`10 / 3` = 3.333333, `10& / 3` = 3.33333333333333) |
 | `\` `MOD` `AND` `OR` `XOR` `EQV` `IMP` `NOT` | INTEGER if both operands are INTEGER, otherwise LONG. Floating-point operands are rounded to LONG, with halves going to even: `70000.5 \ 2` = 35000, `7.5 \ 1` = 8, `NOT 1.6` = -3 |
-| `=` `<>` `<` `<=` `>` `>=` | INTEGER (-1 or 0), between two numbers or two strings |
+| `=` `<>` `<` `<=` `>` `>=` | INTEGER (-1 or 0), between two numbers or two strings. Numbers are compared in the type `+` would give: `Y@ = A!` above is true (both .3333 as CURRENCY), `A! = D#` compares as DOUBLE |
 
-The math functions follow the `/` rule: `SQR(2)` is a SINGLE, while `SQR(2&)` and `SIN(1@)` are DOUBLEs. `ABS`, `INT` and `FIX` keep the type of their argument, and `VAL` returns a DOUBLE.
+The math functions follow the `/` rule: `SQR(2)` is a SINGLE, while `SQR(2&)` and `SIN(1@)` are DOUBLEs. `ABS`, `INT` and `FIX` keep the type of their argument, and `VAL` returns a DOUBLE. `CSNG` does not round inside an expression: `CDBL(CSNG(D#))` is `D#` (the value is only rounded when it is stored).
+
+`SELECT CASE` converts each `CASE` value to the type of the tested expression: with `SELECT CASE I%`, `CASE 2.4` matches `I% = 2`, and so does `CASE L&` with `L& = 65538` (the low word).
 
 ### Type errors
 
@@ -68,7 +70,9 @@ The math functions follow the `/` rule: `SQR(2)` is a SINGLE, while `SQR(2&)` an
 
 * **What is allowed.** The value may only use literals, other constants and operators. Anything else is a `Syntax error`: a variable, a function (`LEN("abc")`), or joining strings (`"a" + "b"`).
 * **Type.** The suffix gives the type and the value is converted: `CONST K% = 5.6` is 6. Without a suffix, the constant takes the type of its value: `CONST K = 40000` is a LONG and `CONST J = 1.5` is a SINGLE. A string value with a numeric suffix (or the reverse) gives `Type mismatch`.
-* **Evaluation.** The value is computed at compile time, with 16/32-bit wrap-around: `CONST K% = 32767 + 1` is accepted. `1 / 0` gives `Division by zero`.
+* **Evaluation.** The value is computed at compile time, with 16/32-bit wrap-around: `CONST K% = 32767 + 1` is accepted. `1 / 0` gives `Division by zero`. SINGLE values are rounded to single precision as they are computed: `1 / 3` is .3333333432674408 (`D# = 1 / 3` then prints .333333343267441).
+* **No relational operators**: `CONST V = 1 = 1` and `CONST V = (1.5 < 2)` give `Syntax error`.
+* Outside the domain of `^` (a negative number to a non-integral power, 0 to a negative power), an expression is not folded: the program reports `Illegal function call` when it runs, as with BC.
 * **Using the name afterwards.** A constant name covers every suffix. `K = 2` and `K% = 2` give `Statement unrecognizable`, and a second `CONST K` gives `Syntax error`.
 * **Scope.** A `CONST` in a procedure is local to it.
 
