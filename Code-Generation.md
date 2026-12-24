@@ -395,7 +395,7 @@ As observed in BC 7.1 output. The ISAM calls take file numbers as INTEGERs, stri
 
 - a word: the number of elements;
 - for each element:
-  - a code byte: 3 INTEGER, 4 LONG, 5 DOUBLE, 7 CURRENCY, 0Ch `STRING * n`, 0Dh nested TYPE;
+  - a code byte: 3 INTEGER, 4 LONG, 5 DOUBLE, 7 CURRENCY, 0Ch `STRING * n`, 0Dh nested TYPE; the last two are 8 and 9 when the element is longer than 255 bytes;
   - for a `STRING * n` or a nested TYPE, a word: `n`, or the size of the TYPE;
   - the element name, in upper case, ended by a NUL;
 - a pad byte, if needed, to make the size even.
@@ -425,7 +425,7 @@ The elements of a nested TYPE are not described. BC places all the descriptions 
 
 The byte count covers these codes and values: 4 for a string or an INTEGER, 6 for a LONG, 10 for a DOUBLE or a CURRENCY.
 
-ISAM is not linked into the program. The program needs the `PROISAMD` TSR, which the test scripts load ([[Building and Testing]]). `PROISAM`, the reduced TSR, cannot create tables: an `OPEN` then gives `Feature unavailable`.
+With QBX's runtime, ISAM is not linked into the program ([[ISAM]] tells what BASIC-16's runtime does). The program needs the `PROISAMD` TSR, which the test scripts load ([[Building and Testing]]). `PROISAM`, the reduced TSR, cannot create tables: an `OPEN` then gives `Feature unavailable`.
 
 `SWAP` of two records is `B$SWPN(far a, size, far b, size)`, the routine also used for fixed-length strings.
 

@@ -63,10 +63,15 @@ Optional companions of `NAME.BAS`:
 | `NAME.opt` | BC16 switches, written with `-` (`-X`), since the host build reads `/X` as a path; record `NAME.out` with the same switches given to `qbxrun.sh` with `/` (`qbxrun.sh NAME.BAS /X`). `cgrun.sh` uses it too |
 | `NAME.QBM` | a module compiled by the real BC and linked **after** `NAME` |
 | `NAME.QBP` | a main module compiled by the real BC and linked **before** `NAME` |
+| `NAME.con` | the program runs on the console, without redirection, and writes its results to the file `RES` |
 
 With a `.QBM` or `.QBP`, `NAME.out` comes from the same program built with BC alone. They check that BC16 and BC objects work together: calls, COMMON, arrays (`XMODA`, `XMODB`).
 
 Each new code generation feature comes with such a program.
+
+`cgcheck.sh` and `rtcheck.sh` run the programs in parts at the same time, each in its own DOSBox (`tests/shards.sh`): `B16_JOBS=n` sets the number of parts (2), and `B16_ONLY="NAME ..."` runs only these programs. Build first (`make host dos rt`), then `make -j3 rtcheck cgcheck linkcheck` runs the three suites together in about 30 seconds.
+
+The programs of a part share a directory, so each test uses its own file names. DOSBox runs with `output=overlay`: with `surface`, it crashes in the 480-line modes when SDL has no display.
 
 A program that opens a file `FOR ISAM` runs with the `PROISAMD` TSR loaded before it and removed after it (`PROISAMD /D`). The same applies in `qbxrun.sh` and `cgrun.sh`: ISAM is not linked into the program.
 

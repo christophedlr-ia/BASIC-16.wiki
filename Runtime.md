@@ -1,11 +1,6 @@
 # Runtime
 
-> **Status: v0 implemented** (step 1.14, `src/rt/`, built as `build/rt/B16RT.LIB`), being completed in step 1.16. Implemented:
-> * the INTEGER, LONG and STRING subset: `PRINT`, strings and their functions, procedures and `DEF FN`, dynamic arrays, `DATA`/`READ`/`RESTORE`, `INPUT`/`LINE INPUT`, `COMMON`, `CLS`/`LOCATE`/`COLOR`/`BEEP`, fatal run-time errors;
-> * SINGLE, DOUBLE and CURRENCY (1.16a): the emulator interrupts, conversions, comparisons, math functions, `PRINT`, `STR$`, `VAL`, `READ`/`INPUT`, `RND`/`RANDOMIZE`, `TIMER`;
-> * error trapping (1.16c): `ON [LOCAL] ERROR`, `RESUME`, `ERROR`, `ERR`/`ERL`/`ERDEV`, and GOSUB/RETURN for modules compiled with `/E`, `/X`, `/V` or `/W`.
->
-> Files and the other statements still need the QBX runtime (see [[Roadmap]]).
+> **Status: implemented** (`src/rt/`, built as `build/rt/B16RT.LIB`; steps 1.14 and 1.16). It has every entry point BC16 calls: numbers of every type, strings, procedures, arrays, `DATA`, `INPUT`, error trapping, files and devices, `PRINT USING`, system statements, graphics, sound, events and [[ISAM]]. A 387 is required for floating point.
 
 BASIC-16 has its own runtime library, compatible with QBX's (see [[QBX Reference]]): the same entry points (`B$...`), the same data layouts (string and array descriptors, module header, procedure frames) and the same calling convention. Objects compiled by BC16 **and by BC 7.1** link with it. Nothing in it comes from QBX: it is written from the behavior observed in BC's objects and programs (the observations are on this page and in [[Code Generation]]).
 
@@ -189,6 +184,48 @@ All of this matches QBX's values. `TIMER` comes from DOS's time (hundredths of s
 
 **Other statements.** `ERROR n` raises n for 1–255, and "Illegal function call" otherwise. `ERDEV` is 0 and `ERDEV$` is empty for now.
 
+## Files, console and devices
+
+Written from QBX's observed behavior (`file.c`, `rec.c`, `com.c`, `dir.c`, `screen.c`, `using.c`, `sys.c`, `shell.c`).
+
+- An open file is a fixed block of DGROUP, with its buffer. Two hashes of the full name tell whether a file is open already (error 55 for `OPEN`, `KILL`, `NAME`).
+- `CONS:` writes to DOS's standard output. `SCRN:`, `KYBD:`, `LPTn:` and `COMn:` are handled too.
+- `PRINT` writes through the BIOS when the standard output is the console, and through DOS when it is redirected. `CSRLIN` and `POS` always give the cursor's place, so `POS` does not follow a redirected `PRINT`.
+- `CLS` without arguments clears everything, unless `VIEW PRINT` is active. `LOCATE` to the last line is refused while `KEY ON` shows the keys.
+
+Known differences: the exponent's digits when `PRINT USING` overflows a field, and what `FRE` returns.
+
+## Events and sound
+
+Files `event.c`, `evrun.asm`, `timer.asm`, `sound.c`, `joy.c`.
+
+- BC's event check calls run at most one handler per check. ON, OFF and STOP are codes 0, 1 and 2 of `B$xxx0`.
+- `INT 9` catches the trapped keys. KEY(11) to KEY(14) are the arrows of the numeric keypad only; a user key (15 to 25) with 128 in its first byte is an extended key.
+- `INT 8` runs 16 times faster while music plays in the background. The vectors are restored at exit.
+- A foreground `PLAY` waits for the queue to be empty; `SOUND` waits for the next note. `PLAY(0)` counts the note being played.
+- `SLEEP` ends when an event occurs.
+
+## Graphics
+
+Files `gfx.c` (modes, points, `LINE`, `CIRCLE`, `VIEW`, `WINDOW`, `PALETTE`), `gfxmem.c` (`PAINT`, `GET`, `PUT`, `DRAW`), `pixel.c` (video memory) and `gfxfp.asm` (x87 calculations). Modes 1, 2 and 7 to 13 are there; Hercules and Olivetti modes (3, 4) give error 5, as QBX does without the hardware.
+
+The pixels are those QBX draws. They were compared as whole screens: 135 random lines, and about 7,000 random arcs, of which two differ by one point. The rules:
+
+- **Coordinates** are rounded, halves to even. Beyond an INTEGER: error 6. `WINDOW` keeps its scales as DOUBLEs.
+- **LINE** goes from the smallest x and is clipped before it is drawn. With M and m the larger and smaller distance, the error starts at (M − 1) / 4 and loses m at each step; below zero, it gains M and the line moves sideways. The sides of a box are drawn in the order bottom, top, right, left, and the style goes on from one to the next.
+- **CIRCLE** computes one octant with integers, then scales y by the aspect if it is at most 1, else x by its inverse. The aspect is a 16.16 number. An arc is a range of the octants' points.
+- **PAINT** fills runs of pixels line by line, up to the border color only. A run that already has the paint's pixels stops the filling in that direction, unless it matches the background tile.
+- **DRAW** uses the last color that any graphics statement used. A `;` may only follow a literal number, and only once.
+- **GET/PUT** arrays have the width in bits, the height, then the lines, each one plane after the other in the EGA/VGA modes.
+
+`PAINT`, `GET`, `PUT` and the saved palette use a 10 KB block of DOS memory, allocated by the first `SCREEN`.
+
+Known difference: BC refuses a constant color from 256 to 32767 as the last argument (`Math overflow`); BC16 accepts it.
+
+## ISAM
+
+See [[ISAM]]: the engine is part of the library, no TSR is needed, and the file format is BASIC-16's own.
+
 ## Fatal errors
 
 As BC 7.1's runtime does: a new line, then the message, then the exit code **255**.
@@ -209,6 +246,6 @@ As BC 7.1's runtime does: a new line, then the message, then the exit code **255
 
 `make rtcheck` (`tests/rt/rtcheck.sh`) builds the programs of `tests/rt/LIST` with BC16, links them with this runtime (with `LINK16.EXE` under DOS), and runs them in DOSBox. Their output must equal the `tests/cg/NAME.out` recorded with the real BC and its runtime. This includes `XMODA`/`XMODB`, whose BC-compiled module is linked with this runtime too, and `STRSPACE` (compaction, string arrays). `tests/cg/cgrun.sh -r FILE.BAS` runs any program with this runtime.
 
-## Entry points of v0
+## Entry points
 
-`B$CENP` `B$CEND` `B$CENC` `B$ENRA` `B$ENSA` `B$ENFA` `B$EXSA` `B$EXFA` `B$OGTA` `B$OGSA` · `B$PSI2` `B$PCI2` `B$PEI2` `B$PSI4` `B$PCI4` `B$PEI4` `B$PSSD` `B$PCSD` `B$PESD` `B$PEOS` `B$FTAB` `B$FSPC` · `B$SASS` `B$SACT` `B$SCAT` `B$SCMP` `B$SWSD` `B$STDL` `B$SCPF` `B$FLEN` `B$LEFT` `B$RGHT` `B$FMID` `B$FCHR` `B$FASC` `B$SPAC` `B$STRS` `B$STRI` `B$INS2` `B$INS3` `B$UCAS` `B$LCAS` `B$LTRM` `B$RTRM` `B$STI2` `B$STI4` `B$FHEX` `B$FOCT` `B$LDFS` `B$ASSN` · `B$MUI4` `B$DVI4` `B$RMI4` `B$CPI4` · `B$DDIM` `B$RDIM` `B$RDMP` `B$ERAS` `B$LBND` `B$UBND` · `B$RDI2` `B$RDI4` `B$RDSD` `B$RSTA` `B$RSTB` `B$INPP` `B$LNIN` · `B$SCLS` `B$LOCT` `B$COLR` `B$BEEP` · 1.16a: `B$FCMP` `B$FIL2` `B$FILD` `B$FIS2` `B$FIST` `B$INT4/8` `B$FIX4/8` `B$SGN4/8` `B$SIN4/8` `B$COS4/8` `B$TAN4/8` `B$ATN4/8` `B$EXP4/8` `B$LOG4/8` `B$POW4/8` `B$PSR4` `B$PCR4` `B$PER4` `B$PSR8` `B$PCR8` `B$PER8` `B$PSCY` `B$PCCY` `B$PECY` `B$STR4` `B$STR8` `B$STCY` `B$FVAL` `B$RDR4` `B$RDR8` `B$RDCY` `B$RND0` `B$RND1` `B$RNZP` `B$RNZ0` `B$TIMR` `B$CPCY` `B$CYFP` `B$FPCY` `B$CYI2` `B$CYI4` `B$I2CY` `B$I4CY` `B$INTC` `B$FIXC` `B$SGCY` `__aFcyld(e)` `__aFcyst(e)` `__aFcyadd` `__aFcysub` `__aFcymul` `__aFcychs` `__aFcyabs` · 1.16c: `B$OEGA` `B$OEGP` `B$RES0` `B$RESN` `B$RESA` `B$SERR` `B$FERR` `B$FERL` `B$ERDV` `B$ERDS` `B$GOSA` `B$RETA` `B$RELA` `B$EXTS`, and the data `$AC`, `$DAC`, `b$seg`, `b$EVTFLG`, `B$mpsbps`.
+Every `B$...` and `__aF...` name that BC16's code generator writes is in the library (see [[Code Generation]] for their arguments). All the programs of `tests/cg` are in `tests/rt/LIST`, and the 53 QBX samples that BC16 compiles link without a missing runtime symbol.

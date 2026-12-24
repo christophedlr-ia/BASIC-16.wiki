@@ -30,7 +30,7 @@ Legend: ✅ implemented · 🚧 in progress · ⏳ planned · ❓ under study
 | Sound and devices: `SOUND`, `PLAY` (statement and function), `BEEP`, `STICK`, `STRIG`, `PEN` | ✅ | Sound and devices compared with BC's code, not run by the tests |
 | Events (`/V`, `/W`): `ON KEY/TIMER/COM/PEN/PLAY/STRIG/UEVENT GOSUB`, `KEY(n)`/`TIMER`/`COM(n)`/`PEN`/`PLAY`/`STRIG(n)`/`UEVENT` `ON`/`OFF`/`STOP`, `EVENT ON`/`OFF`, `KEY n, s$`, `KEY ON`/`OFF`/`LIST` | ✅ | `ON SIGNAL` (OS/2): `Feature unavailable`, as BC for DOS |
 | Metacommands (`$INCLUDE`, `$DYNAMIC`, `$STATIC`) | ✅ | `$INCLUDE` reads QBX `.BI` files |
-| ISAM: `OPEN ... FOR ISAM`, `INSERT`, `UPDATE`, `RETRIEVE`, `DELETE`, `MOVEFIRST`/`MOVELAST`/`MOVENEXT`/`MOVEPREVIOUS`, `SEEKEQ`/`SEEKGE`/`SEEKGT`, `CREATEINDEX`, `DELETEINDEX`, `SETINDEX`, `DELETETABLE`, `BEGINTRANS`, `COMMITTRANS`, `ROLLBACK [ALL]`, `CHECKPOINT`, `BOF`, `GETINDEX$`, `SAVEPOINT`, `TEXTCOMP` | ✅ | Programs run with the `PROISAMD` TSR, as with BC ([[Code Generation]]) |
+| ISAM: `OPEN ... FOR ISAM`, `INSERT`, `UPDATE`, `RETRIEVE`, `DELETE`, `MOVEFIRST`/`MOVELAST`/`MOVENEXT`/`MOVEPREVIOUS`, `SEEKEQ`/`SEEKGE`/`SEEKGT`, `CREATEINDEX`, `DELETEINDEX`, `SETINDEX`, `DELETETABLE`, `BEGINTRANS`, `COMMITTRANS`, `ROLLBACK [ALL]`, `CHECKPOINT`, `BOF`, `GETINDEX$`, `SAVEPOINT`, `TEXTCOMP` | ✅ | With BASIC-16's runtime, no TSR but another file format than `.MDB` ([[ISAM]]); with QBX's runtime, the `PROISAMD` TSR |
 
 ## VB6/VB7 extensions (phase 4)
 
