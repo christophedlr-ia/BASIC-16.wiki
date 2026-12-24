@@ -7,6 +7,8 @@
 | 2 | **QBX ecosystem:** `$INCLUDE` of QBX `.BI` files, linking against QBX `.LIB` libraries, calling conventions compatible with C/ASM/QBX | Planned |
 | 3 | **`.QLB` support:** investigate the Quick Library format and how to use it | Planned / research |
 | 4 | **VB6/VB7 extensions:** typed returns (`As`), UDTs as parameters and return values, `Try`/`Catch`/`Finally`, classes | Planned |
+| 5 | **Interpreter:** compiles to a compact code in memory, with BC16's front end and the same runtime; breakpoints, single step, variables | Planned (design to be decided) |
+| 6 | **IDE:** like QBX's, but more complete: editor, running and debugging the program directly, making `.EXE` files with BC16 and LINK16 | Planned |
 
 Within phase 4, classes are the top priority.
 

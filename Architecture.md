@@ -18,6 +18,21 @@ Lexer → parser → semantic analysis (symbols, types) → code generation (16-
 * **OMF writer** (implemented, shared with the linker): see [[File Formats]].
 * **Diagnostics:** message texts are those of BC 7.1 (`Invalid character`, `Overflow in numeric constant`, …). They are reported with the physical line and column.
 
+## Interpreter and IDE (planned)
+
+The long-term goal is an IDE that runs and debugs programs directly, as QBX's does. Nothing is written yet. What the interpreter is meant to share with the compiler:
+
+| Part | Shared? |
+|---|---|
+| Lexer, parser, syntax tree, semantic analysis, symbol tables, diagnostics | Yes. The analysis passes each checked statement to an interface (`StmtSink`); the x86 code generator is one implementation, the interpreter's code generator will be another |
+| Runtime | Yes: the same routines do `PRINT`, strings, files, graphics, ISAM, so that the IDE and the `.EXE` behave the same. It must first learn to start and stop several times in one process and to give the screen back |
+| x86 code generation, OMF writer, LINK16 | No: only to make an `.EXE` |
+| Interpreter loop, breakpoints, watched variables, source kept in memory | New |
+
+The tests can be shared too: the programs of `tests/cg` must print the same output when interpreted.
+
+Main open question: memory. The editor, the front end, the runtime and the user's program must share 640 KB (the DOS build of BC16 alone is about 240 KB), so overlays or EMS/XMS will probably be needed.
+
 ## Design constraints
 
 * The tools must run as **16-bit DOS programs** (Open Watcom `wpp`, large memory model) and fit in conventional memory (640 KB). The stack (16 KB) shares DGROUP (64 KB) with the static data, so large objects (lexer, parser, arena) are allocated on the far heap. An overflow of the 16-bit stack silently corrupts memory: one did, and was found only because the unit tests also run under DOS. The compiler should therefore work per procedure or per module, and avoid keeping everything in memory.
